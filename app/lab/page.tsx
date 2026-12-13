@@ -50,6 +50,18 @@ const ENTRIES = [
     href: '/lab/interestory-lite/index.html',
   },
   {
+    type: 'file' as const,
+    label: 'Interestory Collection',
+    description: 'Marketplace-style storefront',
+    href: '/lab/interestory-collection/index.html',
+  },
+  {
+    type: 'file' as const,
+    label: 'Virtual Office',
+    description: '3D walkable studio office',
+    href: '/lab/virtual-office/index.html',
+  },
+  {
     type: 'external' as const,
     label: 'Ikhbar',
     description: 'Newsletter creator tool',

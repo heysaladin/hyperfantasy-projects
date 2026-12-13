@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Interestory Collection</title>
+  <meta name="description" content="Interestory Collection — gear hobi dan fashion pilihan, satu barang satu cerita.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&family=Fraunces:ital,opsz,wght@1,9..144,400;1,9..144,500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --paper: #f5f2ec; --card: #ffffff; --ink: #1d1d1b; --muted: #6b675f;
+      --line: #e2ddd3; --tile: #ebe6dc; --accent: #c2541c; --accent-ink: #ffffff;
+      --forest: #1f3a2e; --forest-2: #29483a; --cream: #efe9dc; --dark: #151512;
+      --radius: 4px; --gutter: 16px; --max: 1320px;
+      --head: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+      --body: 'Barlow', -apple-system, 'Segoe UI', sans-serif;
+      --serif: 'Fraunces', Georgia, serif;
+    }
+    @media (min-width: 768px) { :root { --gutter: 32px; } }
+    html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+    body { font-family: var(--body); background: var(--paper); color: var(--ink); font-size: 15px; line-height: 1.5; overflow-x: hidden; }
+    body.lock { overflow: hidden; }
+    img { display: block; max-width: 100%; }
+    button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+    a { color: inherit; text-decoration: none; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .wrap { max-width: var(--max); margin: 0 auto; padding: 0 var(--gutter); }
+    .h-display { font-family: var(--head); font-weight: 700; text-transform: uppercase; letter-spacing: .01em; line-height: .95; }
+    .eyebrow { font-family: var(--head); font-weight: 600; text-transform: uppercase; letter-spacing: .14em; font-size: 13px; color: var(--muted); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 24px; font-family: var(--head); font-weight: 600; font-size: 16px; text-transform: uppercase; letter-spacing: .08em; border-radius: var(--radius); transition: background .15s, color .15s, transform .1s; }
+    .btn:active { transform: scale(.98); }
+    .btn-primary { background: var(--ink); color: var(--paper); }
+    .btn-primary:hover { background: #000; }
+    .btn-accent { background: var(--accent); color: var(--accent-ink); }
+    .btn-accent:hover { background: #a94615; }
+    .btn-ghost { border: 1.5px solid currentColor; }
+    .btn-ghost:hover { background: rgba(255,255,255,.1); }
+    .btn-block { width: 100%; }
+
+    /* Announcement */
+    .announce { background: var(--dark); color: var(--cream); text-align: center; font-size: 13px; font-weight: 500; letter-spacing: .04em; height: 36px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .announce span { transition: opacity .4s; padding: 0 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Header */
+    .header { position: sticky; top: 0; z-index: 50; background: var(--paper); border-bottom: 1px solid var(--line); }
+    .header-row { display: flex; align-items: center; gap: 16px; height: 64px; }
+    .logo { font-family: var(--head); font-weight: 700; font-size: 26px; letter-spacing: .04em; text-transform: uppercase; line-height: 1; white-space: nowrap; }
+    .logo small { display: block; font-size: 10px; letter-spacing: .32em; color: var(--accent); margin-top: 2px; }
+    .nav { display: none; gap: 24px; margin-left: 16px; }
+    .nav button { font-family: var(--head); font-weight: 600; font-size: 16px; text-transform: uppercase; letter-spacing: .06em; padding: 8px 0; border-bottom: 2px solid transparent; }
+    .nav button:hover { border-color: var(--ink); }
+    .nav .sale { color: var(--accent); }
+    .search { display: none; flex: 1; max-width: 360px; margin-left: auto; position: relative; }
+    .search input { width: 100%; height: 40px; border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 0 16px 0 40px; font: inherit; font-size: 14px; color: var(--ink); }
+    .search input:focus { outline: none; border-color: var(--ink); }
+    .search svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+    .icon-btn { width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; position: relative; flex-shrink: 0; }
+    .icon-btn:hover { background: var(--tile); }
+    .header-actions { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+    .badge-count { position: absolute; top: 2px; right: 0; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+    .badge-count[hidden] { display: none; }
+    .mobile-search { padding: 0 0 12px; display: none; }
+    .mobile-search.open { display: block; }
+    .mobile-search .search { display: block; max-width: none; margin: 0; }
+    @media (min-width: 1024px) {
+      .nav, .search { display: flex; }
+      .search { display: block; }
+      .search + .header-actions { margin-left: 0; }
+      .only-mobile { display: none !important; }
+    }
+
+    /* Hero */
+    .hero { position: relative; background: var(--dark); color: var(--cream); overflow: hidden; }
+    .hero-mosaic { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); opacity: .55; }
+    .hero-mosaic div { background: #2a2a26 center/cover no-repeat; }
+    .hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(21,21,18,.92) 0%, rgba(21,21,18,.55) 55%, rgba(21,21,18,.25) 100%); }
+    .hero-inner { position: relative; z-index: 1; padding-top: 72px; padding-bottom: 72px; min-height: 480px; display: flex; flex-direction: column; justify-content: flex-end; }
+    .hero .eyebrow { color: #e8a37f; }
+    .hero h1 { font-size: clamp(48px, 9vw, 112px); margin: 12px 0 16px; max-width: 12ch; }
+    .hero p { font-size: 17px; max-width: 46ch; color: #d8d2c4; }
+    .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+    .hero-stats { display: flex; gap: 32px; margin-top: 40px; font-family: var(--head); text-transform: uppercase; letter-spacing: .08em; font-size: 13px; color: #b9b2a3; }
+    .hero-stats b { display: block; font-size: 28px; color: var(--cream); letter-spacing: 0; }
+    @media (min-width: 768px) { .hero-inner { min-height: 600px; padding-bottom: 96px; } }
+
+    /* Sections */
+    .section { padding: 56px 0; }
+    @media (min-width: 768px) { .section { padding: 80px 0; } }
+    .section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+    .section-head h2 { font-size: clamp(32px, 5vw, 48px); margin-top: 6px; }
+    .link-arrow { font-family: var(--head); font-weight: 600; text-transform: uppercase; letter-spacing: .08em; font-size: 15px; border-bottom: 1.5px solid currentColor; padding-bottom: 2px; white-space: nowrap; }
+
+    /* Category rail */
+    .rail { display: grid; grid-auto-flow: column; grid-auto-columns: 148px; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; scrollbar-width: thin; }
+    @media (min-width: 768px) { .rail { grid-auto-columns: 184px; gap: 16px; } }
+    .cat-tile { scroll-snap-align: start; text-align: left; }
+    .cat-tile .ph { aspect-ratio: 1; border-radius: var(--radius); }
+    .cat-tile:hover .ph img { transform: scale(1.05); }
+    .cat-tile b { display: block; font-family: var(--head); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; font-size: 16px; margin-top: 10px; }
+    .cat-tile span { font-size: 13px; color: var(--muted); }
+
+    /* Image placeholder */
+    .ph { position: relative; background: var(--tile); overflow: hidden; }
+    .ph img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s ease; }
+    .ph.noimg::after { content: attr(data-icon); position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 40px; }
+
+    /* Product card */
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 12px; }
+    @media (min-width: 768px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 20px; } }
+    @media (min-width: 1200px) { .grid.g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    .card { position: relative; display: flex; flex-direction: column; min-width: 0; }
+    .card-media { position: relative; }
+    .card .ph { aspect-ratio: 4 / 5; border-radius: var(--radius); cursor: pointer; }
+    .card:hover .ph img { transform: scale(1.04); }
+    .tags { position: absolute; top: 10px; left: 10px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; z-index: 1; pointer-events: none; }
+    .tag { font-family: var(--head); font-weight: 600; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; padding: 3px 8px; border-radius: 2px; background: var(--card); color: var(--ink); }
+    .tag.hot { background: var(--accent); color: #fff; }
+    .tag.new { background: var(--forest); color: var(--cream); }
+    .quick-add { position: absolute; right: 10px; bottom: 10px; width: 40px; height: 40px; border-radius: 50%; background: var(--card); color: var(--ink); display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 10px rgba(0,0,0,.12); z-index: 1; transition: background .15s, color .15s, transform .15s; }
+    .quick-add:hover { transform: scale(1.06); }
+    .quick-add.in { background: var(--ink); color: var(--paper); }
+    .card-body { padding-top: 12px; cursor: pointer; }
+    .card-cat { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+    .card-name { font-size: 15px; font-weight: 500; line-height: 1.35; margin-top: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .card-price { font-weight: 700; margin-top: 6px; font-size: 15px; }
+    .card-meta { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+    /* Carousel */
+    .carousel { display: grid; grid-auto-flow: column; grid-auto-columns: calc(50% - 6px); gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+    .carousel::-webkit-scrollbar { display: none; }
+    .carousel .card { scroll-snap-align: start; }
+    @media (min-width: 768px) { .carousel { grid-auto-columns: calc(33.333% - 14px); gap: 20px; } }
+    @media (min-width: 1200px) { .carousel { grid-auto-columns: calc(25% - 15px); } }
+    .arrows { display: none; gap: 8px; }
+    .arrows button { width: 44px; height: 44px; border: 1.5px solid var(--ink); border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+    .arrows button:hover { background: var(--ink); color: var(--paper); }
+    @media (min-width: 768px) { .arrows { display: flex; } }
+
+    /* Value props */
+    .values { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--card); }
+    .values .wrap { display: grid; grid-template-columns: repeat(2, 1fr); }
+    @media (min-width: 900px) { .values .wrap { grid-template-columns: repeat(4, 1fr); } }
+    .value { padding: 20px 12px; display: flex; gap: 12px; align-items: flex-start; }
+    .value .ic { font-size: 22px; line-height: 1; }
+    .value b { display: block; font-family: var(--head); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; font-size: 15px; }
+    .value span { font-size: 13px; color: var(--muted); }
+
+    /* Wardrobe (fashion special) */
+    .wardrobe { background: var(--forest); color: var(--cream); }
+    .wardrobe .eyebrow { color: #a8c2b0; }
+    .wardrobe-head { display: grid; gap: 16px; margin-bottom: 28px; }
+    .wardrobe-head h2 { font-size: clamp(56px, 11vw, 140px); }
+    .wardrobe-head .lede { font-family: var(--serif); font-style: italic; font-size: clamp(20px, 2.4vw, 28px); line-height: 1.3; max-width: 30ch; color: #dcd5c5; }
+    @media (min-width: 900px) { .wardrobe-head { grid-template-columns: 1.2fr 1fr; align-items: end; } }
+    .tabs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; margin-bottom: 28px; }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab { flex-shrink: 0; height: 38px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(239,233,220,.35); font-family: var(--head); font-weight: 600; text-transform: uppercase; letter-spacing: .08em; font-size: 14px; }
+    .tab:hover { border-color: var(--cream); }
+    .tab[aria-selected="true"] { background: var(--cream); color: var(--forest); border-color: var(--cream); }
+    .tab sup { font-size: 10px; opacity: .7; margin-left: 2px; }
+    .edit { display: grid; gap: 20px; }
+    @media (min-width: 900px) { .edit { grid-template-columns: 1fr 1.4fr; gap: 28px; } }
+    .feature { position: relative; border-radius: var(--radius); overflow: hidden; cursor: pointer; min-height: 420px; }
+    .feature .ph { position: absolute; inset: 0; background: var(--forest-2); }
+    .feature::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(10,20,15,.85), transparent 55%); pointer-events: none; }
+    .feature-body { position: absolute; left: 0; right: 0; bottom: 0; padding: 24px; z-index: 1; }
+    .feature-body .eyebrow { color: #e8a37f; }
+    .feature-body h3 { font-family: var(--serif); font-style: italic; font-weight: 400; font-size: clamp(24px, 3vw, 34px); line-height: 1.15; margin: 8px 0 10px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .feature-body .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .feature-body .price { font-weight: 700; font-size: 18px; }
+    .feature:hover .ph img { transform: scale(1.03); }
+    .wardrobe .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    @media (min-width: 768px) { .wardrobe .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 16px; } }
+    .wardrobe .card .ph { background: var(--forest-2); }
+    .wardrobe .card-cat, .wardrobe .card-meta { color: #a8c2b0; }
+
+    /* Lookbook */
+    .looks-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 64px 0 20px; padding-top: 40px; border-top: 1px solid rgba(239,233,220,.2); }
+    .looks-head h3 { font-size: clamp(28px, 4vw, 40px); }
+    .looks { display: grid; gap: 20px; }
+    @media (min-width: 900px) { .looks { grid-template-columns: repeat(3, 1fr); } }
+    .look { background: var(--cream); color: var(--ink); border-radius: var(--radius); padding: 16px; display: flex; flex-direction: column; }
+    .look-title { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
+    .look-title b { font-family: var(--serif); font-style: italic; font-weight: 400; font-size: 22px; }
+    .look-title span { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; font-weight: 600; }
+    .look-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .look-grid button { text-align: left; }
+    .look-grid .ph { aspect-ratio: 1; border-radius: 2px; }
+    .look-grid small { display: block; font-size: 12px; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+    .look-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+    .look-foot b { font-size: 18px; }
+    .look-foot .btn { height: 42px; padding: 0 16px; font-size: 14px; }
+
+    /* Shop */
+    .shop-layout { display: grid; gap: 32px; }
+    @media (min-width: 1024px) { .shop-layout { grid-template-columns: 240px 1fr; } }
+    .filters { display: none; }
+    @media (min-width: 1024px) { .filters { display: block; position: sticky; top: 88px; align-self: start; max-height: calc(100vh - 104px); overflow-y: auto; padding-right: 8px; } }
+    .fgroup { border-bottom: 1px solid var(--line); padding: 16px 0; }
+    .fgroup:first-child { padding-top: 0; }
+    .fgroup h4 { font-family: var(--head); font-weight: 600; text-transform: uppercase; letter-spacing: .1em; font-size: 14px; margin-bottom: 10px; }
+    .fopt { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 6px 0; font-size: 14px; text-align: left; color: var(--muted); }
+    .fopt:hover { color: var(--ink); }
+    .fopt[aria-pressed="true"] { color: var(--ink); font-weight: 700; }
+    .fopt[aria-pressed="true"]::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-right: 8px; flex-shrink: 0; }
+    .fopt span:first-child { flex: 1; }
+    .fopt small { font-size: 12px; color: var(--muted); font-weight: 400; }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+    .toolbar .count { font-size: 14px; color: var(--muted); }
+    .toolbar-r { display: flex; gap: 8px; align-items: center; }
+    .select { height: 40px; border: 1px solid var(--line); background: var(--card); border-radius: var(--radius); padding: 0 12px; font: inherit; font-size: 14px; color: var(--ink); }
+    .filter-btn { height: 40px; padding: 0 14px; border: 1px solid var(--line); background: var(--card); border-radius: var(--radius); font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .chips:empty { display: none; }
+    .chip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 999px; background: var(--ink); color: var(--paper); font-size: 13px; font-weight: 500; }
+    .chip.clear { background: transparent; color: var(--ink); text-decoration: underline; padding: 0 4px; }
+    .more { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 48px; }
+    .more small { color: var(--muted); font-size: 13px; }
+    .progress { width: 200px; height: 2px; background: var(--line); }
+    .progress div { height: 100%; background: var(--ink); }
+
+    /* States */
+    .skel .ph { animation: pulse 1.2s ease-in-out infinite; }
+    .skel .line { height: 12px; background: var(--tile); border-radius: 2px; margin-top: 10px; animation: pulse 1.2s ease-in-out infinite; }
+    @keyframes pulse { 50% { opacity: .5; } }
+    .state { grid-column: 1 / -1; text-align: center; padding: 56px 16px; }
+    .state .ic { font-size: 36px; }
+    .state b { display: block; font-family: var(--head); font-size: 22px; text-transform: uppercase; letter-spacing: .04em; margin: 8px 0 4px; }
+    .state p { color: var(--muted); margin-bottom: 16px; }
+
+    /* Newsletter + footer */
+    .newsletter { background: var(--accent); color: #fff; }
+    .newsletter .wrap { display: grid; gap: 20px; padding-top: 48px; padding-bottom: 48px; }
+    @media (min-width: 900px) { .newsletter .wrap { grid-template-columns: 1fr 1fr; align-items: center; } }
+    .newsletter h2 { font-size: clamp(32px, 5vw, 52px); }
+    .newsletter p { opacity: .9; margin-top: 8px; }
+    .nl-form { display: flex; gap: 8px; }
+    .nl-form input { flex: 1; min-width: 0; height: 48px; border: 0; border-radius: var(--radius); padding: 0 16px; font: inherit; color: var(--ink); }
+    .footer { background: var(--dark); color: #b9b2a3; font-size: 14px; }
+    .footer .wrap { padding-top: 48px; padding-bottom: 32px; }
+    .footer-cols { display: grid; grid-template-columns: repeat(2, 1fr); gap: 28px; }
+    @media (min-width: 900px) { .footer-cols { grid-template-columns: 2fr 1fr 1fr 1fr; } }
+    .footer .logo { color: var(--cream); }
+    .footer h5 { font-family: var(--head); font-weight: 600; text-transform: uppercase; letter-spacing: .1em; color: var(--cream); font-size: 14px; margin-bottom: 10px; }
+    .footer li { list-style: none; padding: 3px 0; }
+    .footer li button:hover, .footer li a:hover { color: var(--cream); }
+    .footer-brand p { margin-top: 12px; max-width: 34ch; }
+    .footer-bottom { margin-top: 40px; padding-top: 20px; border-top: 1px solid #2c2b27; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 12px; }
+
+    /* Overlays */
+    .scrim { position: fixed; inset: 0; background: rgba(21,21,18,.5); z-index: 90; opacity: 0; pointer-events: none; transition: opacity .25s; }
+    .scrim.show { opacity: 1; pointer-events: auto; }
+    .drawer { position: fixed; top: 0; bottom: 0; width: min(420px, 100%); background: var(--paper); z-index: 100; display: flex; flex-direction: column; transition: transform .3s ease; }
+    .drawer.right { right: 0; transform: translateX(100%); }
+    .drawer.left { left: 0; transform: translateX(-100%); width: min(340px, 88%); }
+    .drawer.open { transform: none; }
+    .drawer-head { display: flex; align-items: center; justify-content: space-between; padding: 0 16px 0 20px; height: 64px; border-bottom: 1px solid var(--line); flex-shrink: 0; }
+    .drawer-head h3 { font-family: var(--head); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: 20px; }
+    .drawer-body { flex: 1; overflow-y: auto; padding: 16px 20px; }
+    .drawer-foot { border-top: 1px solid var(--line); padding: 16px 20px; background: var(--card); flex-shrink: 0; }
+    .ship { font-size: 13px; margin-bottom: 8px; }
+    .ship-bar { height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; margin-bottom: 4px; }
+    .ship-bar div { height: 100%; background: var(--forest); transition: width .3s; }
+    .citem { display: grid; grid-template-columns: 80px 1fr auto; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+    .citem .ph { aspect-ratio: 4/5; border-radius: 2px; }
+    .citem .ph.noimg::after { font-size: 24px; }
+    .citem-name { font-size: 14px; font-weight: 500; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .citem-cat { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; font-weight: 600; }
+    .citem-price { font-weight: 700; font-size: 14px; margin-top: 4px; }
+    .citem .rm { font-size: 12px; text-decoration: underline; color: var(--muted); align-self: start; }
+    .total-row { display: flex; justify-content: space-between; font-size: 14px; padding: 2px 0; }
+    .total-row.big { font-size: 18px; font-weight: 700; margin: 6px 0 14px; }
+    .menu-list button { display: flex; width: 100%; justify-content: space-between; padding: 14px 0; border-bottom: 1px solid var(--line); font-family: var(--head); font-weight: 600; font-size: 20px; text-transform: uppercase; letter-spacing: .04em; }
+    .menu-list .sale { color: var(--accent); }
+    .drawer .filters { display: block; position: static; max-height: none; padding: 0; }
+
+    /* Modal */
+    .modal { position: fixed; z-index: 110; inset: 0; display: flex; align-items: flex-end; justify-content: center; pointer-events: none; }
+    @media (min-width: 768px) { .modal { align-items: center; padding: 32px; } }
+    .modal-box { background: var(--paper); width: 100%; max-width: 960px; max-height: 92vh; overflow-y: auto; border-radius: 12px 12px 0 0; transform: translateY(24px); opacity: 0; transition: transform .25s, opacity .25s; display: block; position: relative; }
+    @media (min-width: 768px) { .modal-box { display: grid; grid-template-columns: 1fr 1fr; border-radius: 8px; } }
+    .modal.open { pointer-events: auto; }
+    .modal.open .modal-box { transform: none; opacity: 1; }
+    .modal-box > .ph { aspect-ratio: 1; }
+    @media (min-width: 768px) { .modal-box > .ph { aspect-ratio: auto; min-height: 520px; } }
+    .modal-close { position: absolute; top: 12px; right: 12px; z-index: 2; background: var(--card); box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+    .modal-info { padding: 24px 20px 28px; display: flex; flex-direction: column; }
+    @media (min-width: 768px) { .modal-info { padding: 40px 36px; } }
+    .modal-info h3 { font-size: 24px; font-weight: 600; line-height: 1.25; margin: 8px 0 12px; }
+    .modal-price { font-size: 24px; font-weight: 700; }
+    .modal-tags { display: flex; gap: 6px; flex-wrap: wrap; margin: 14px 0; }
+    .modal-tags .tag { border: 1px solid var(--line); }
+    .facts { border-top: 1px solid var(--line); margin: 8px 0 20px; }
+    .facts div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+    .facts dt { color: var(--muted); }
+    .facts dd { font-weight: 600; text-align: right; }
+    .orig { font-size: 12px; color: var(--muted); margin-top: 14px; }
+    .stock { font-size: 13px; color: var(--accent); font-weight: 600; margin-bottom: 12px; }
+
+    /* Toast + success */
+    .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); background: var(--ink); color: var(--paper); padding: 12px 18px; border-radius: var(--radius); font-size: 14px; font-weight: 500; z-index: 130; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; max-width: calc(100% - 32px); }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .done { position: fixed; inset: 0; z-index: 120; background: var(--forest); color: var(--cream); display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; opacity: 0; pointer-events: none; transition: opacity .3s; }
+    .done.show { opacity: 1; pointer-events: auto; }
+    .done h2 { font-size: clamp(40px, 8vw, 80px); }
+    .done p { font-family: var(--serif); font-style: italic; font-size: 20px; margin: 12px 0 28px; color: #dcd5c5; }
+
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+  </style>
+</head>
+<body>
+  <div class="announce" aria-live="polite"><span id="announce">Gratis ongkir untuk belanja di atas Rp500.000</span></div>
+
+  <header class="header">
+    <div class="wrap">
+      <div class="header-row">
+        <button class="icon-btn only-mobile" data-action="menu" aria-label="Buka menu">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        </button>
+        <a href="#" class="logo" aria-label="Interestory Collection, ke atas">Interestory<small>Collection</small></a>
+        <nav class="nav" aria-label="Kategori utama">
+          <button data-nav="all">Shop All</button>
+          <button data-nav="gear">Hobby Gear</button>
+          <button data-nav="wardrobe">The Wardrobe</button>
+          <button data-nav="best">Best Sellers</button>
+          <button data-nav="under" class="sale">Under 50rb</button>
+        </nav>
+        <div class="search">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" class="search-input" placeholder="Cari gear, jam, sepatu…" aria-label="Cari produk">
+        </div>
+        <div class="header-actions">
+          <button class="icon-btn only-mobile" data-action="search" aria-label="Cari">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          </button>
+          <button class="icon-btn" data-action="cart" aria-label="Buka keranjang">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+            <span class="badge-count" id="cart-count" hidden>0</span>
+          </button>
+        </div>
+      </div>
+      <div class="mobile-search" id="mobile-search">
+        <div class="search">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" class="search-input" placeholder="Cari gear, jam, sepatu…" aria-label="Cari produk">
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-mosaic" id="hero-mosaic" aria-hidden="true"><div></div><div></div><div></div></div>
+      <div class="wrap hero-inner">
+        <div class="eyebrow">Edisi Musim Ini · Satu barang, satu cerita</div>
+        <h1 class="h-display">Barang bagus, cerita panjang.</h1>
+        <p>Gear hobi dan fashion pilihan yang sudah teruji di lapangan. Semuanya cuma satu stok — siapa cepat, dia dapat.</p>
+        <div class="hero-cta">
+          <button class="btn btn-accent" data-nav="all">Belanja Sekarang</button>
+          <button class="btn btn-ghost" data-nav="wardrobe">Lihat The Wardrobe</button>
+        </div>
+        <div class="hero-stats">
+          <div><b id="stat-items">—</b>Barang</div>
+          <div><b id="stat-cats">—</b>Kategori</div>
+          <div><b id="stat-uses">—</b>Kali dipakai</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="values">
+      <div class="wrap">
+        <div class="value"><span class="ic">①</span><div><b>One of One</b><span>Setiap barang hanya satu stok</span></div></div>
+        <div class="value"><span class="ic">✓</span><div><b>Teruji Dipakai</b><span>Riwayat pemakaian tercatat</span></div></div>
+        <div class="value"><span class="ic">✦</span><div><b>Kurasi Personal</b><span>Dipilih dari koleksi pribadi</span></div></div>
+        <div class="value"><span class="ic">↺</span><div><b>Checkout Simulasi</b><span>Proyek lab — tanpa pembayaran</span></div></div>
+      </div>
+    </div>
+
+    <section class="section" id="categories">
+      <div class="wrap">
+        <div class="section-head">
+          <div><div class="eyebrow">Hobby Gear</div><h2 class="h-display">Belanja per Hobi</h2></div>
+          <button class="link-arrow" data-nav="gear">Lihat semua</button>
+        </div>
+        <div class="rail" id="cat-rail"></div>
+      </div>
+    </section>
+
+    <section class="section" id="best" style="padding-top:0">
+      <div class="wrap">
+        <div class="section-head">
+          <div><div class="eyebrow">Paling sering dipakai</div><h2 class="h-display">Best Sellers</h2></div>
+          <div class="arrows">
+            <button data-scroll="-1" aria-label="Sebelumnya"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg></button>
+            <button data-scroll="1" aria-label="Berikutnya"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></button>
+          </div>
+        </div>
+        <div class="carousel" id="best-list"></div>
+      </div>
+    </section>
+
+    <section class="section wardrobe" id="wardrobe">
+      <div class="wrap">
+        <div class="wardrobe-head">
+          <div><div class="eyebrow">Fashion Special</div><h2 class="h-display">The Wardrobe</h2></div>
+          <p class="lede">Dikurasi langsung dari lemari — dipakai, dirawat, dan siap pindah tangan.</p>
+        </div>
+        <div class="tabs" role="tablist" id="ward-tabs" aria-label="Kategori fashion"></div>
+        <div class="edit">
+          <div class="feature" id="ward-feature" role="button" tabindex="0"></div>
+          <div class="grid" id="ward-grid"></div>
+        </div>
+
+        <div class="looks-head">
+          <div><div class="eyebrow">Lookbook</div><h3 class="h-display">Shop the Look</h3></div>
+          <button class="link-arrow" data-action="shuffle">Acak ulang ↻</button>
+        </div>
+        <div class="looks" id="looks"></div>
+      </div>
+    </section>
+
+    <section class="section" id="shop">
+      <div class="wrap">
+        <div class="section-head">
+          <div><div class="eyebrow">Semua koleksi</div><h2 class="h-display" id="shop-title">Shop All</h2></div>
+        </div>
+        <div class="shop-layout">
+          <aside class="filters" id="filters" aria-label="Filter"></aside>
+          <div>
+            <div class="toolbar">
+              <span class="count" id="shop-count">Memuat…</span>
+              <div class="toolbar-r">
+                <button class="filter-btn only-mobile" data-action="filters">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filter
+                </button>
+                <select class="select" id="sort" aria-label="Urutkan">
+                  <option value="featured">Unggulan</option>
+                  <option value="popular">Paling populer</option>
+                  <option value="price-asc">Harga terendah</option>
+                  <option value="price-desc">Harga tertinggi</option>
+                  <option value="name">Nama A–Z</option>
+                </select>
+              </div>
+            </div>
+            <div class="chips" id="chips"></div>
+            <div class="grid" id="shop-grid"></div>
+            <div class="more" id="more"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="newsletter">
+      <div class="wrap">
+        <div><h2 class="h-display">Jangan sampai kehabisan.</h2><p>Barang baru masuk tiap minggu. Dapatkan kabar duluan.</p></div>
+        <form class="nl-form" id="nl-form">
+          <input type="email" required placeholder="Alamat email" aria-label="Alamat email">
+          <button class="btn btn-primary" type="submit">Daftar</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <div class="footer-cols">
+        <div class="footer-brand">
+          <div class="logo">Interestory</div>
+          <p>Proyek lab: koleksi pribadi dari Interestory yang ditampilkan seolah-olah toko. Bukan toko sungguhan — checkout hanya simulasi.</p>
+        </div>
+        <div><h5>Belanja</h5><ul>
+          <li><button data-nav="all">Shop All</button></li>
+          <li><button data-nav="gear">Hobby Gear</button></li>
+          <li><button data-nav="wardrobe">The Wardrobe</button></li>
+          <li><button data-nav="under">Under 50rb</button></li>
+        </ul></div>
+        <div><h5>Koleksi</h5><ul id="footer-cats"></ul></div>
+        <div><h5>Lab</h5><ul>
+          <li><a href="/lab">Kembali ke Lab</a></li>
+          <li><a href="/lab/interestory-lite/index.html">Interestory Lite</a></li>
+        </ul></div>
+      </div>
+      <div class="footer-bottom"><span>© <span id="year"></span> Interestory Collection</span><span>Data dari Interestory API</span></div>
+    </div>
+  </footer>
+
+  <div class="scrim" id="scrim"></div>
+
+  <aside class="drawer left" id="menu-drawer" aria-label="Menu" aria-hidden="true">
+    <div class="drawer-head"><h3>Menu</h3><button class="icon-btn" data-action="close" aria-label="Tutup">✕</button></div>
+    <div class="drawer-body menu-list">
+      <button data-nav="all">Shop All <span>›</span></button>
+      <button data-nav="gear">Hobby Gear <span>›</span></button>
+      <button data-nav="wardrobe">The Wardrobe <span>›</span></button>
+      <button data-nav="best">Best Sellers <span>›</span></button>
+      <button data-nav="under" class="sale">Under 50rb <span>›</span></button>
+    </div>
+  </aside>
+
+  <aside class="drawer left" id="filter-drawer" aria-label="Filter" aria-hidden="true">
+    <div class="drawer-head"><h3>Filter</h3><button class="icon-btn" data-action="close" aria-label="Tutup">✕</button></div>
+    <div class="drawer-body"><div class="filters" id="filters-m"></div></div>
+    <div class="drawer-foot"><button class="btn btn-primary btn-block" data-action="close" id="filter-apply">Lihat hasil</button></div>
+  </aside>
+
+  <aside class="drawer right" id="cart-drawer" aria-label="Keranjang" aria-hidden="true">
+    <div class="drawer-head"><h3>Keranjang <span id="cart-n"></span></h3><button class="icon-btn" data-action="close" aria-label="Tutup">✕</button></div>
+    <div class="drawer-body" id="cart-body"></div>
+    <div class="drawer-foot" id="cart-foot"></div>
+  </aside>
+
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Detail produk">
+    <div class="modal-box" id="modal-box"></div>
+  </div>
+
+  <div class="done" id="done" role="status">
+    <div>
+      <h2 class="h-display">Pesanan diterima!</h2>
+      <p id="done-sub">Ini cuma simulasi — barangnya tetap di lemari.</p>
+      <button class="btn btn-ghost" data-action="done-close">Lanjut belanja</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const API = 'https://interestory.vercel.app/api/mobile'
+const CART_KEY = 'interestory_collection_cart'
+const FREE_SHIP = 500000
+const PAGE = 24
+
+const HOBBIES = [
+  { id:'motorcycle',   label:'Motorcycle',   icon:'🏍️' },
+  { id:'automotive',   label:'Automotive',   icon:'🚗' },
+  { id:'workout',      label:'Workout',      icon:'🏋️' },
+  { id:'plant_care',   label:'Plant Care',   icon:'🪴' },
+  { id:'electronics',  label:'Electronics',  icon:'📱' },
+  { id:'watches',      label:'Watches',      icon:'⌚' },
+  { id:'photography',  label:'Photography',  icon:'📷' },
+  { id:'videography',  label:'Videography',  icon:'🎥' },
+  { id:'workspace',    label:'Workspace',    icon:'🖥️' },
+  { id:'outdoor',      label:'Outdoor',      icon:'🏕️' },
+  { id:'cooking',      label:'Cooking',      icon:'🍳' },
+  { id:'fish_keeping', label:'Fish Keeping', icon:'🐠' },
+  { id:'drawing',      label:'Drawing',      icon:'✏️' },
+  { id:'3d_modelling', label:'3D Modelling', icon:'🧊' },
+  { id:'reading',      label:'Reading',      icon:'📚' },
+  { id:'grooming',     label:'Grooming',     icon:'💈' },
+  { id:'coding',       label:'Coding',       icon:'💻' },
+  { id:'designing',    label:'Designing',    icon:'🎨' },
+  { id:'architecture', label:'Architecture', icon:'🏛️' },
+  { id:'music',        label:'Music',        icon:'🎵' },
+  { id:'social',       label:'Life',         icon:'👥' },
+]
+
+const FASHION = [
+  { id:'tops',        label:'Tops',        icon:'👕' },
+  { id:'bottoms',     label:'Bottoms',     icon:'👖' },
+  { id:'outerwear',   label:'Outerwear',   icon:'🧥' },
+  { id:'footwear',    label:'Footwear',    icon:'👟' },
+  { id:'headwear',    label:'Headwear',    icon:'🧢' },
+  { id:'accessories', label:'Accessories', icon:'👜' },
+  { id:'watches',     label:'Watches',     icon:'⌚' },
+  { id:'other',       label:'Lainnya',     icon:'✨' },
+]
+const WARD_MAP = { top:'tops', tops:'tops', bottom:'bottoms', bottoms:'bottoms', outerwear:'outerwear', footwear:'footwear', headwear:'headwear', accessories:'accessories', watches:'watches' }
+
+const PRICE_BANDS = [
+  { id:'u50',   label:'Di bawah Rp50rb',   min:0,       max:50000 },
+  { id:'50-200',label:'Rp50rb – Rp200rb',  min:50000,   max:200000 },
+  { id:'200-1j',label:'Rp200rb – Rp1jt',   min:200000,  max:1000000 },
+  { id:'1j',    label:'Di atas Rp1jt',     min:1000000, max:Infinity },
+]
+const CONDITIONS = [
+  { id:'new',      label:'Baru / BNWT' },
+  { id:'preloved', label:'Preloved' },
+]
+const ANNOUNCE = [
+  'Gratis ongkir untuk belanja di atas Rp500.000',
+  'Setiap barang cuma satu stok — one of one',
+  'The Wardrobe: edisi fashion pilihan minggu ini',
+]
+
+// ── State ──
+let products = []
+let byId = new Map()
+let cart = []
+try { cart = JSON.parse(localStorage.getItem(CART_KEY) || '[]') } catch { cart = [] }
+const shop = { scope:'all', cat:null, cond:null, band:null, sort:'featured', q:'', limit:PAGE }
+let wardTab = 'all'
+let lookSeed = 1
+
+// ── Helpers ──
+const $ = (s, r = document) => r.querySelector(s)
+const $$ = (s, r = document) => [...r.querySelectorAll(s)]
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])) }
+function rp(n) { return 'Rp' + Math.round(n).toLocaleString('id-ID') }
+function hash(str) { let h = 2166136261; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) } return h >>> 0 }
+function seeded(seed) { return () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
+function fmtDate(d) { try { return new Date(d).toLocaleDateString('id-ID', { day:'numeric', month:'short', year:'numeric' }) } catch { return d } }
+
+// Marketplace titles come in messy ("(BNWT) SOULIZM BLAZER ✨…"): pull out tags, strip emoji, fix ALL CAPS.
+function cleanName(raw) {
+  let s = String(raw || '').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/gu, '').trim()
+  const tags = []
+  let m
+  while ((m = s.match(/^[\(\[]\s*([^\)\]]*?)\s*[\)\]]\s*/))) { tags.push(m[1].toLowerCase()); s = s.slice(m[0].length) }
+  s = s.replace(/\s{2,}/g, ' ').replace(/[.\s-]+$/, '').trim() || String(raw || '').trim()
+  const letters = s.replace(/[^A-Za-z]/g, '')
+  if (letters.length > 4 && letters.replace(/[^A-Z]/g, '').length / letters.length > .7) {
+    s = s.toLowerCase().replace(/\b([a-z])/g, c => c.toUpperCase())
+  }
+  return { name: s, tags }
+}
+
+function condition(raw, tags) {
+  const t = (tags.join(' ') + ' ' + raw).toLowerCase()
+  if (/\b(bnwt|bnib|bnwob|new|baru|segel)\b/.test(t) && !/\b(bekas|preloved|second|used)\b/.test(t)) return 'new'
+  if (/\b(bekas|preloved|second|used|seken)\b/.test(t)) return 'preloved'
+  return null
+}
+
+function normalize(item, type) {
+  const { name, tags } = cleanName(item.name)
+  const isGear = type === 'gear'
+  let cat, catLabel, icon
+  if (isGear) {
+    const h = HOBBIES.find(x => x.id === item.category)
+    cat = item.category; catLabel = h?.label ?? item.category; icon = h?.icon ?? '📦'
+  } else {
+    cat = WARD_MAP[String(item.category || '').toLowerCase()] ?? 'other'
+    const f = FASHION.find(x => x.id === cat); catLabel = f.label; icon = f.icon
+  }
+  const realPrice = isGear ? item.purchase_price : item.price
+  // Missing or junk prices (e.g. Rp8) get a stable placeholder derived from the id.
+  const price = realPrice >= 1000 ? realPrice : 25000 + (hash(item.id) % 56) * 5000
+  return {
+    id: item.id, type, name, raw: item.name, tags, cat, catLabel, icon,
+    img: item.image_url || '', price,
+    count: (isGear ? item.use_count : item.wear_count) || 0,
+    lastUsed: item.last_used || null,
+    cond: condition(item.name, tags),
+    rank: hash(item.id + 'feat'),
+  }
+}
+
+function imgHTML(p, cls = '') {
+  return `<div class="ph ${cls} ${p.img ? '' : 'noimg'}" data-icon="${p.icon}">${p.img
+    ? `<img src="${esc(p.img)}" alt="${esc(p.name)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('noimg');this.remove()">`
+    : ''}</div>`
+}
+
+const inCart = id => cart.some(c => c.id === id)
+let hotThreshold = Infinity
+function badges(p) {
+  const out = []
+  if (p.count >= hotThreshold) out.push('<span class="tag hot">Best Seller</span>')
+  if (p.cond === 'new') out.push('<span class="tag new">Baru</span>')
+  else if (p.cond === 'preloved') out.push('<span class="tag">Preloved</span>')
+  if (p.price < 50000) out.push('<span class="tag">Under 50rb</span>')
+  return out.slice(0, 2).join('')
+}
+function usedLabel(p) { return p.type === 'gear' ? `Dipakai ${p.count}×` : `Dikenakan ${p.count}×` }
+
+function cardHTML(p) {
+  const on = inCart(p.id)
+  return `<article class="card" data-id="${p.id}">
+    <div class="tags">${badges(p)}</div>
+    <div class="card-media" data-open="${p.id}">${imgHTML(p)}
+      <button class="quick-add ${on ? 'in' : ''}" data-add="${p.id}" aria-label="${on ? 'Hapus dari' : 'Tambah ke'} keranjang: ${esc(p.name)}">${on ? '✓' : '+'}</button>
+    </div>
+    <div class="card-body" data-open="${p.id}">
+      <div class="card-cat">${esc(p.catLabel)}</div>
+      <h3 class="card-name">${esc(p.name)}</h3>
+      <div class="card-price">${rp(p.price)}</div>
+      <div class="card-meta">${usedLabel(p)}</div>
+    </div>
+  </article>`
+}
+
+function skeletonHTML(n) {
+  return Array.from({ length: n }, () => `<div class="card skel"><div class="ph" style="aspect-ratio:4/5"></div><div class="line" style="width:40%"></div><div class="line" style="width:85%"></div><div class="line" style="width:30%"></div></div>`).join('')
+}
+function stateHTML(ic, title, desc, action = '') {
+  return `<div class="state"><div class="ic">${ic}</div><b>${title}</b><p>${desc}</p>${action}</div>`
+}
+
+// ── Load ──
+async function get(path) {
+  const r = await fetch(API + path)
+  if (!r.ok) throw new Error(`HTTP ${r.status}`)
+  return r.json()
+}
+
+async function load() {
+  $('#shop-grid').innerHTML = skeletonHTML(8)
+  $('#best-list').innerHTML = skeletonHTML(4)
+  $('#ward-grid').innerHTML = skeletonHTML(6)
+  try {
+    const [g, w] = await Promise.all([get('/hobby-items'), get('/wardrobe-items')])
+    products = [
+      ...(g.items || []).map(i => normalize(i, 'gear')),
+      ...(w.items || []).map(i => normalize(i, 'fashion')),
+    ]
+    byId = new Map(products.map(p => [p.id, p]))
+    const counts = products.map(p => p.count).sort((a, b) => b - a)
+    hotThreshold = Math.max(1, counts[Math.floor(counts.length * .08)] ?? Infinity)
+    // Refresh stored cart snapshots with live data; drop items that no longer exist.
+    cart = cart.filter(c => byId.has(c.id)).map(c => ({ id: c.id }))
+    saveCart()
+    renderAll()
+  } catch (e) {
+    const retry = `<button class="btn btn-primary" data-action="retry">Coba lagi</button>`
+    $('#shop-grid').innerHTML = stateHTML('⚠️', 'Gagal memuat koleksi', esc(e.message), retry)
+    $('#best-list').innerHTML = ''
+    $('#ward-grid').innerHTML = ''
+    $('#shop-count').textContent = ''
+  }
+}
+
+function renderAll() {
+  renderHero(); renderCategories(); renderBest(); renderWardTabs(); renderWardrobe(); renderLooks(); renderFilters(); renderShop(); renderCart(); renderFooterCats()
+}
+
+function renderHero() {
+  const pics = products.filter(p => p.type === 'fashion' && p.img).sort((a, b) => b.count - a.count).slice(0, 3)
+  $$('#hero-mosaic div').forEach((d, i) => { if (pics[i]) d.style.backgroundImage = `url("${pics[i].img.replace(/"/g, '%22')}")` })
+  $('#stat-items').textContent = products.length.toLocaleString('id-ID')
+  $('#stat-cats').textContent = new Set(products.map(p => p.type + p.cat)).size
+  $('#stat-uses').textContent = products.reduce((s, p) => s + p.count, 0).toLocaleString('id-ID')
+}
+
+function gearCats() {
+  const m = new Map()
+  products.filter(p => p.type === 'gear').forEach(p => {
+    if (!m.has(p.cat)) m.set(p.cat, { id: p.cat, label: p.catLabel, icon: p.icon, n: 0, cover: null })
+    const c = m.get(p.cat); c.n++
+    if (p.img && (!c.cover || p.count > c.cover.count)) c.cover = p
+  })
+  return [...m.values()].sort((a, b) => b.n - a.n)
+}
+function wardCats() {
+  return FASHION.map(f => ({ ...f, n: products.filter(p => p.type === 'fashion' && p.cat === f.id).length })).filter(f => f.n)
+}
+
+function renderCategories() {
+  $('#cat-rail').innerHTML = gearCats().map(c => `<button class="cat-tile" data-cat="gear:${c.id}">
+    ${imgHTML(c.cover ? { ...c.cover, icon: c.icon } : { img: '', icon: c.icon, name: c.label })}
+    <b>${esc(c.label)}</b><span>${c.n} barang</span></button>`).join('')
+}
+
+function renderBest() {
+  const best = [...products].sort((a, b) => b.count - a.count).slice(0, 12)
+  $('#best-list').innerHTML = best.map(cardHTML).join('')
+}
+
+function renderWardTabs() {
+  const tabs = [{ id: 'all', label: 'Semua', n: products.filter(p => p.type === 'fashion').length }, ...wardCats()]
+  $('#ward-tabs').innerHTML = tabs.map(t => `<button class="tab" role="tab" aria-selected="${t.id === wardTab}" data-ward="${t.id}">${esc(t.label)}<sup>${t.n}</sup></button>`).join('')
+}
+
+function renderWardrobe() {
+  const items = products.filter(p => p.type === 'fashion' && (wardTab === 'all' || p.cat === wardTab))
+    .sort((a, b) => b.count - a.count)
+  const [hero, ...rest] = items
+  const f = $('#ward-feature')
+  if (!hero) { f.innerHTML = ''; $('#ward-grid').innerHTML = ''; return }
+  f.dataset.open = hero.id
+  f.setAttribute('aria-label', `Lihat ${hero.name}`)
+  f.innerHTML = `${imgHTML(hero)}<div class="feature-body">
+      <div class="eyebrow">Pilihan Editor · ${esc(hero.catLabel)}</div>
+      <h3>${esc(hero.name)}</h3>
+      <div class="row"><span class="price">${rp(hero.price)}</span><span>${usedLabel(hero)}</span></div>
+    </div>`
+  $('#ward-grid').innerHTML = rest.slice(0, 6).map(cardHTML).join('')
+}
+
+function renderLooks() {
+  const rnd = seeded(lookSeed * 7919)
+  const pick = cat => { const pool = products.filter(p => p.type === 'fashion' && p.cat === cat && p.img); return pool.length ? pool[Math.floor(rnd() * pool.length)] : null }
+  const names = ['Akhir Pekan di Kota', 'Kopi Pagi', 'Jalan Sore', 'Hari Kerja Santai', 'Malam Minggu', 'Off-Duty']
+  const looks = [0, 1, 2].map(i => {
+    const parts = [pick('tops') || pick('outerwear'), pick('bottoms'), pick('footwear'), pick('headwear') || pick('accessories') || pick('watches')].filter(Boolean)
+    return { name: names[(lookSeed + i * 2) % names.length], parts }
+  }).filter(l => l.parts.length >= 2)
+  $('#looks').innerHTML = looks.map((l, i) => {
+    const total = l.parts.reduce((s, p) => s + p.price, 0)
+    return `<div class="look">
+      <div class="look-title"><b>${esc(l.name)}</b><span>Look ${String(i + 1).padStart(2, '0')}</span></div>
+      <div class="look-grid">${l.parts.map(p => `<button data-open="${p.id}" aria-label="Lihat ${esc(p.name)}">${imgHTML(p)}<small>${esc(p.catLabel)} · ${rp(p.price)}</small></button>`).join('')}</div>
+      <div class="look-foot"><div><small style="color:var(--muted);font-size:12px">${l.parts.length} item</small><br><b>${rp(total)}</b></div>
+        <button class="btn btn-primary" data-look="${l.parts.map(p => p.id).join(',')}">Ambil semua</button></div>
+    </div>`
+  }).join('') || stateHTML('👕', 'Belum ada look', 'Wardrobe belum cukup untuk dipadukan.')
+}
+
+// ── Shop grid ──
+function scoped() {
+  return products.filter(p => shop.scope === 'all' || p.type === shop.scope)
+}
+function filtered() {
+  const q = shop.q.trim().toLowerCase()
+  const band = PRICE_BANDS.find(b => b.id === shop.band)
+  let list = scoped().filter(p =>
+    (!shop.cat || p.cat === shop.cat) &&
+    (!shop.cond || p.cond === shop.cond) &&
+    (!band || (p.price >= band.min && p.price < band.max)) &&
+    (!q || (p.name + ' ' + p.raw + ' ' + p.catLabel).toLowerCase().includes(q)))
+  const sorters = {
+    featured: (a, b) => a.rank - b.rank,
+    popular: (a, b) => b.count - a.count,
+    'price-asc': (a, b) => a.price - b.price,
+    'price-desc': (a, b) => b.price - a.price,
+    name: (a, b) => a.name.localeCompare(b.name, 'id'),
+  }
+  return list.sort(sorters[shop.sort])
+}
+
+function filterGroupsHTML() {
+  const base = scoped()
+  const cats = shop.scope === 'gear' ? gearCats() : shop.scope === 'fashion' ? wardCats()
+    : [...gearCats(), ...wardCats()]
+  const opt = (key, val, label, n) => `<button class="fopt" data-f="${key}" data-v="${val ?? ''}" aria-pressed="${(shop[key] ?? null) === val}"><span>${esc(label)}</span>${n != null ? `<small>${n}</small>` : ''}</button>`
+  const catCount = id => base.filter(p => p.cat === id).length
+  return `
+    <div class="fgroup"><h4>Koleksi</h4>
+      ${opt('scope', 'all', 'Semua', products.length)}
+      ${opt('scope', 'gear', 'Hobby Gear', products.filter(p => p.type === 'gear').length)}
+      ${opt('scope', 'fashion', 'The Wardrobe', products.filter(p => p.type === 'fashion').length)}
+    </div>
+    <div class="fgroup"><h4>Kategori</h4>
+      ${opt('cat', null, 'Semua kategori')}
+      ${[...new Map(cats.map(c => [c.id, c])).values()].map(c => opt('cat', c.id, c.label, catCount(c.id))).join('')}
+    </div>
+    <div class="fgroup"><h4>Kondisi</h4>
+      ${opt('cond', null, 'Semua')}
+      ${CONDITIONS.map(c => opt('cond', c.id, c.label, base.filter(p => p.cond === c.id).length)).join('')}
+    </div>
+    <div class="fgroup"><h4>Harga</h4>
+      ${opt('band', null, 'Semua harga')}
+      ${PRICE_BANDS.map(b => opt('band', b.id, b.label, base.filter(p => p.price >= b.min && p.price < b.max).length)).join('')}
+    </div>`
+}
+function renderFilters() {
+  const html = filterGroupsHTML()
+  $('#filters').innerHTML = html
+  $('#filters-m').innerHTML = html
+}
+
+function catLabelOf(id) {
+  return HOBBIES.find(h => h.id === id)?.label ?? FASHION.find(f => f.id === id)?.label ?? id
+}
+
+function renderShop() {
+  const list = filtered()
+  const shown = list.slice(0, shop.limit)
+  const titles = { all: 'Shop All', gear: 'Hobby Gear', fashion: 'The Wardrobe' }
+  $('#shop-title').textContent = shop.cat ? catLabelOf(shop.cat) : titles[shop.scope]
+  $('#shop-count').textContent = `${list.length.toLocaleString('id-ID')} produk`
+  $('#filter-apply').textContent = `Lihat ${list.length} hasil`
+  $('#sort').value = shop.sort
+
+  const chips = []
+  if (shop.q) chips.push(['q', `“${shop.q}”`])
+  if (shop.cat) chips.push(['cat', catLabelOf(shop.cat)])
+  if (shop.cond) chips.push(['cond', CONDITIONS.find(c => c.id === shop.cond).label])
+  if (shop.band) chips.push(['band', PRICE_BANDS.find(b => b.id === shop.band).label])
+  $('#chips').innerHTML = chips.length
+    ? chips.map(([k, l]) => `<button class="chip" data-unset="${k}" aria-label="Hapus filter ${esc(l)}">${esc(l)} ✕</button>`).join('') + `<button class="chip clear" data-unset="all">Hapus semua</button>`
+    : ''
+
+  $('#shop-grid').innerHTML = shown.length
+    ? shown.map(cardHTML).join('')
+    : stateHTML('🔍', 'Tidak ada yang cocok', 'Coba kata kunci lain atau hapus beberapa filter.', `<button class="btn btn-primary" data-unset="all">Reset filter</button>`)
+  $('#more').innerHTML = list.length > shown.length
+    ? `<small>Menampilkan ${shown.length} dari ${list.length}</small><div class="progress"><div style="width:${shown.length / list.length * 100}%"></div></div><button class="btn btn-primary" data-action="more">Muat lebih banyak</button>`
+    : ''
+}
+
+function setShop(patch, { scroll = false } = {}) {
+  Object.assign(shop, patch, { limit: PAGE })
+  if ('scope' in patch && !('cat' in patch)) shop.cat = null
+  renderFilters(); renderShop()
+  if (scroll) $('#shop').scrollIntoView({ behavior: 'smooth' })
+}
+
+function renderFooterCats() {
+  $('#footer-cats').innerHTML = gearCats().slice(0, 5).map(c => `<li><button data-cat="gear:${c.id}">${esc(c.label)}</button></li>`).join('')
+}
+
+// ── Cart ──
+function saveCart() { try { localStorage.setItem(CART_KEY, JSON.stringify(cart)) } catch {} }
+function cartItems() { return cart.map(c => byId.get(c.id)).filter(Boolean) }
+
+function toggleCart(id) {
+  const p = byId.get(id); if (!p) return
+  if (inCart(id)) { cart = cart.filter(c => c.id !== id); toast(`Dihapus: ${p.name}`) }
+  else { cart.push({ id }); toast(`✓ Masuk keranjang: ${p.name}`) }
+  saveCart(); syncCartUI()
+}
+
+function syncCartUI() {
+  $$('[data-add]').forEach(b => {
+    const on = inCart(b.dataset.add)
+    b.classList.toggle('in', on); b.textContent = on ? '✓' : '+'
+  })
+  const mAdd = $('#modal-add')
+  if (mAdd) { const on = inCart(mAdd.dataset.toggle); mAdd.textContent = on ? 'Hapus dari keranjang' : 'Tambah ke keranjang'; mAdd.className = 'btn btn-block ' + (on ? 'btn-ghost' : 'btn-accent') }
+  renderCart()
+}
+
+function renderCart() {
+  const items = cartItems()
+  const n = items.length
+  const badge = $('#cart-count')
+  badge.textContent = n; badge.hidden = !n
+  $('#cart-n').textContent = n ? `(${n})` : ''
+  if (!n) {
+    $('#cart-body').innerHTML = stateHTML('🛍️', 'Keranjang kosong', 'Belum ada yang menarik? Masih banyak yang menunggu.', `<button class="btn btn-primary" data-nav="all">Mulai belanja</button>`)
+    $('#cart-foot').innerHTML = ''
+    return
+  }
+  const sub = items.reduce((s, p) => s + p.price, 0)
+  const ship = sub >= FREE_SHIP ? 0 : 20000
+  const left = FREE_SHIP - sub
+  $('#cart-body').innerHTML = items.map(p => `<div class="citem">
+      <button data-open="${p.id}" aria-label="Lihat ${esc(p.name)}">${imgHTML(p)}</button>
+      <div><div class="citem-cat">${esc(p.catLabel)}</div><div class="citem-name">${esc(p.name)}</div><div class="citem-price">${rp(p.price)}</div></div>
+      <button class="rm" data-add="${p.id}" data-rm>Hapus</button>
+    </div>`).join('')
+  $('#cart-foot').innerHTML = `
+    <div class="ship">${left > 0 ? `Belanja <b>${rp(left)}</b> lagi untuk gratis ongkir` : '🎉 Kamu dapat <b>gratis ongkir</b>'}</div>
+    <div class="ship-bar"><div style="width:${Math.min(100, sub / FREE_SHIP * 100)}%"></div></div>
+    <div class="total-row" style="margin-top:12px"><span>Subtotal</span><span>${rp(sub)}</span></div>
+    <div class="total-row"><span>Ongkir</span><span>${ship ? rp(ship) : 'Gratis'}</span></div>
+    <div class="total-row big"><span>Total</span><span>${rp(sub + ship)}</span></div>
+    <button class="btn btn-accent btn-block" data-action="checkout">Checkout</button>`
+}
+
+function checkout() {
+  const items = cartItems()
+  if (!items.length) return
+  const total = items.reduce((s, p) => s + p.price, 0)
+  $('#done-sub').textContent = `${items.length} barang · ${rp(total)}. Ini cuma simulasi — barangnya tetap di lemari.`
+  cart = []; saveCart(); syncCartUI(); closeAll()
+  $('#done').classList.add('show')
+}
+
+// ── Overlays ──
+let lastFocus = null
+function openPanel(id) {
+  closeAll(false)
+  lastFocus = document.activeElement
+  const el = $('#' + id)
+  el.classList.add('open'); el.setAttribute('aria-hidden', 'false')
+  $('#scrim').classList.add('show'); document.body.classList.add('lock')
+  el.querySelector('button')?.focus()
+}
+function closeAll(restore = true) {
+  $$('.drawer.open, .modal.open').forEach(el => { el.classList.remove('open'); el.setAttribute('aria-hidden', 'true') })
+  $('#scrim').classList.remove('show'); document.body.classList.remove('lock')
+  if (restore && lastFocus) { lastFocus.focus?.(); lastFocus = null }
+}
+
+function openProduct(id) {
+  const p = byId.get(id); if (!p) return
+  const on = inCart(id)
+  const facts = [
+    ['Kategori', `${p.icon} ${p.catLabel}`],
+    ['Koleksi', p.type === 'gear' ? 'Hobby Gear' : 'The Wardrobe'],
+    [p.type === 'gear' ? 'Riwayat pakai' : 'Riwayat dikenakan', `${p.count}× oleh pemilik`],
+  ]
+  if (p.lastUsed) facts.push(['Terakhir dipakai', fmtDate(p.lastUsed)])
+  if (p.cond) facts.push(['Kondisi', CONDITIONS.find(c => c.id === p.cond).label])
+  $('#modal-box').innerHTML = `
+    <button class="icon-btn modal-close" data-action="close" aria-label="Tutup">✕</button>
+    ${imgHTML(p)}
+    <div class="modal-info">
+      <div class="eyebrow">${esc(p.catLabel)}</div>
+      <h3>${esc(p.name)}</h3>
+      <div class="modal-price">${rp(p.price)}</div>
+      <div class="modal-tags">${badges(p) || '<span class="tag">One of One</span>'}</div>
+      <dl class="facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+      <div class="stock">● Hanya 1 stok tersisa</div>
+      <button id="modal-add" class="btn btn-block ${on ? 'btn-ghost' : 'btn-accent'}" data-toggle="${p.id}">${on ? 'Hapus dari keranjang' : 'Tambah ke keranjang'}</button>
+      ${p.raw !== p.name ? `<p class="orig">Judul asli: ${esc(p.raw)}</p>` : ''}
+    </div>`
+  openPanel('modal')
+}
+
+let toastTimer
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show')
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200)
+}
+
+// ── Navigation ──
+function nav(where) {
+  closeAll(false)
+  if (where === 'wardrobe') return $('#wardrobe').scrollIntoView({ behavior: 'smooth' })
+  if (where === 'best') return $('#best').scrollIntoView({ behavior: 'smooth' })
+  const patch = { all: { scope: 'all', cat: null, band: null, cond: null, q: '' }, gear: { scope: 'gear' }, under: { scope: 'all', cat: null, band: 'u50', sort: 'price-asc' } }[where]
+  if (patch) { if ('q' in patch) $$('.search-input').forEach(i => i.value = ''); setShop(patch, { scroll: true }) }
+}
+
+// ── Events ──
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-action],[data-nav],[data-open],[data-add],[data-toggle],[data-cat],[data-ward],[data-f],[data-unset],[data-look],[data-scroll]')
+  if (!t) return
+  const d = t.dataset
+  if (d.add) { e.stopPropagation(); return toggleCart(d.add) }
+  if (d.toggle) return toggleCart(d.toggle)
+  if (d.open) return openProduct(d.open)
+  if (d.nav) { e.preventDefault(); return nav(d.nav) }
+  if (d.cat) { const [scope, cat] = d.cat.split(':'); closeAll(false); return setShop({ scope: scope === 'gear' ? 'gear' : 'fashion', cat }, { scroll: true }) }
+  if (d.ward) { wardTab = d.ward; renderWardTabs(); return renderWardrobe() }
+  if (d.f) { const v = d.v || null; return setShop({ [d.f]: d.f === 'scope' ? (v || 'all') : (shop[d.f] === v ? null : v) }) }
+  if (d.unset) {
+    if (d.unset === 'all' || d.unset === 'q') $$('.search-input').forEach(i => i.value = '')
+    return setShop(d.unset === 'all' ? { cat: null, cond: null, band: null, q: '' } : { [d.unset]: d.unset === 'q' ? '' : null })
+  }
+  if (d.look) {
+    const ids = d.look.split(','); let added = 0
+    ids.forEach(id => { if (!inCart(id) && byId.has(id)) { cart.push({ id }); added++ } })
+    saveCart(); syncCartUI(); return toast(added ? `✓ ${added} item dari look masuk keranjang` : 'Look ini sudah ada di keranjang')
+  }
+  if (d.scroll) { const c = $('#best-list'); return c.scrollBy({ left: c.clientWidth * +d.scroll, behavior: 'smooth' }) }
+  switch (d.action) {
+    case 'menu': return openPanel('menu-drawer')
+    case 'filters': return openPanel('filter-drawer')
+    case 'cart': return openPanel('cart-drawer')
+    case 'close': return closeAll()
+    case 'checkout': return checkout()
+    case 'done-close': return $('#done').classList.remove('show')
+    case 'more': shop.limit += PAGE; return renderShop()
+    case 'shuffle': lookSeed++; return renderLooks()
+    case 'retry': return load()
+    case 'search': {
+      const ms = $('#mobile-search'); ms.classList.toggle('open')
+      if (ms.classList.contains('open')) ms.querySelector('input').focus()
+      return
+    }
+  }
+})
+
+$('#ward-feature').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.currentTarget.dataset.open) { e.preventDefault(); openProduct(e.currentTarget.dataset.open) } })
+$('#scrim').addEventListener('click', () => closeAll())
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeAll() })
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeAll(); $('#done').classList.remove('show') } })
+$('#sort').addEventListener('change', e => setShop({ sort: e.target.value }))
+
+let searchTimer
+$$('.search-input').forEach(input => {
+  input.addEventListener('input', () => {
+    $$('.search-input').forEach(i => { if (i !== input) i.value = input.value })
+    clearTimeout(searchTimer); searchTimer = setTimeout(() => setShop({ q: input.value }), 200)
+  })
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(searchTimer); setShop({ q: input.value }, { scroll: true }); input.blur() } })
+})
+
+$('#nl-form').addEventListener('submit', e => { e.preventDefault(); e.target.reset(); toast('✓ Terima kasih! Kamu akan dapat kabar duluan.') })
+$('.logo').addEventListener('click', e => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }) })
+
+let ai = 0
+setInterval(() => {
+  const el = $('#announce'); el.style.opacity = 0
+  setTimeout(() => { ai = (ai + 1) % ANNOUNCE.length; el.textContent = ANNOUNCE[ai]; el.style.opacity = 1 }, 400)
+}, 4500)
+
+$('#year').textContent = new Date().getFullYear()
+renderCart()
+load()
+</script>
+</body>
+</html>
