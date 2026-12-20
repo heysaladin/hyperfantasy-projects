@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import Image from 'next/image'
+import { redirect } from 'next/navigation'
 import { prisma } from '@/lib/prisma'
 
 function extractPlainText(value: string): string {
@@ -23,15 +24,38 @@ function extractPlainText(value: string): string {
   return value
 }
 
-async function getPortfolios() {
+const PAGE_SIZE = 24
+
+async function getPortfolios(category: string | null, page: number) {
+  const where = { isVisible: true, ...(category ? { category } : {}) }
   try {
-    return await prisma.portfolio.findMany({
-      where: { isVisible: true },
-      orderBy: { orderIndex: 'desc' },
-    })
+    const [portfolios, total, categories] = await Promise.all([
+      prisma.portfolio.findMany({
+        where,
+        orderBy: { orderIndex: 'desc' },
+        skip: (page - 1) * PAGE_SIZE,
+        take: PAGE_SIZE,
+      }),
+      prisma.portfolio.count({ where }),
+      prisma.portfolio.groupBy({
+        by: ['category'],
+        where: { isVisible: true, category: { not: null } },
+        _count: true,
+        orderBy: { _count: { category: 'desc' } },
+      }),
+    ])
+    return { portfolios, total, categories: categories.map(c => c.category as string) }
   } catch {
-    return []
+    return { portfolios: [], total: 0, categories: [] }
   }
+}
+
+function worksHref(category: string | null, page = 1) {
+  const params = new URLSearchParams()
+  if (category) params.set('category', category)
+  if (page > 1) params.set('page', String(page))
+  const qs = params.toString()
+  return qs ? `/works?${qs}` : '/works'
 }
 
 export const metadata = {
@@ -39,8 +63,17 @@ export const metadata = {
   description: 'Selected projects showcasing our expertise in design and development.',
 }
 
-export default async function WorksPage() {
-  const portfolios = await getPortfolios()
+export default async function WorksPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ category?: string; page?: string }>
+}) {
+  const sp = await searchParams
+  const category = sp.category || null
+  const page = Math.max(1, parseInt(sp.page ?? '1', 10) || 1)
+  const { portfolios, total, categories } = await getPortfolios(category, page)
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+  if (page > totalPages) redirect(worksHref(category, totalPages))
 
   return (
     <div className="min-h-screen bg-white dark:bg-black text-slate-900 dark:text-white transition-colors">
@@ -56,6 +89,31 @@ export default async function WorksPage() {
 
       {/* Portfolio Grid */}
       <div className="max-w-7xl mx-auto px-6 lg:px-8 py-16">
+        {/* Category filter */}
+        {categories.length > 1 && (
+          <nav aria-label="Filter by category" className="mb-10 -mx-6 px-6 overflow-x-auto">
+            <div className="flex gap-2 w-max">
+              {[null, ...categories].map(cat => {
+                const active = cat === category
+                return (
+                  <Link
+                    key={cat ?? 'all'}
+                    href={worksHref(cat)}
+                    aria-current={active ? 'page' : undefined}
+                    className={`text-sm px-4 py-2 rounded-full border transition whitespace-nowrap ${
+                      active
+                        ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-black dark:border-white'
+                        : 'border-slate-200 text-slate-600 hover:border-slate-400 dark:border-white/15 dark:text-white/60 dark:hover:border-white/40'
+                    }`}
+                  >
+                    {cat ?? 'All'}
+                  </Link>
+                )
+              })}
+            </div>
+          </nav>
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {portfolios.map((portfolio: any) => (
             <Link
@@ -119,6 +177,25 @@ export default async function WorksPage() {
             </Link>
           ))}
         </div>
+
+        {/* Pagination */}
+        {totalPages > 1 && (
+          <nav aria-label="Pagination" className="mt-16 flex items-center justify-between gap-4 text-sm">
+            {page > 1 ? (
+              <Link href={worksHref(category, page - 1)} rel="prev" className="px-4 py-2 rounded-lg border border-slate-200 dark:border-white/15 hover:border-slate-400 dark:hover:border-white/40 transition">
+                ← Previous
+              </Link>
+            ) : <span />}
+            <span className="text-slate-500 dark:text-white/40 tabular-nums">
+              Page {page} of {totalPages}
+            </span>
+            {page < totalPages ? (
+              <Link href={worksHref(category, page + 1)} rel="next" className="px-4 py-2 rounded-lg border border-slate-200 dark:border-white/15 hover:border-slate-400 dark:hover:border-white/40 transition">
+                Next →
+              </Link>
+            ) : <span />}
+          </nav>
+        )}
 
         {/* Empty state */}
         {portfolios.length === 0 && (

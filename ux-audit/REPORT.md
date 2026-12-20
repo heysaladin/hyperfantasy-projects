@@ -5,6 +5,8 @@
 **Viewports:** 375 / 768 / 1440
 **Method:** Playwright live capture + code review (Playwright connected, screenshots tersimpan di `ux-audit/screenshots/`)
 
+> **Status 2026-12-20:** Semua temuan #1–#10 sudah ditangani. #2 dan #10 diselesaikan dengan pagination server-side (24/halaman, `?page=`) + filter chip kategori (`?category=`). #8: field `copyright` kini ditampilkan sebagai teks copyright, bukan URL GitHub.
+
 ---
 
 ## Summary

@@ -5,6 +5,8 @@
 **Viewports:** 375 / 1440
 **Method:** Playwright live capture + code review
 
+> **Status 2026-12-20:** Semua temuan #1–#9 sudah ditangani. #6: badge ↗ selalu terlihat di mobile. #9: arah slider dipertahankan (newest kiri, by design) dengan label "newest"/"oldest" sesuai opsi fix kedua.
+
 ---
 
 ## Summary
