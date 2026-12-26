@@ -149,9 +149,17 @@ export default function BirrulwalidainPage() {
           <ChevronLeft size={12} />
           /lab
         </Link>
-        <div className="flex items-baseline gap-2">
-          <h1 className="text-lg font-bold">Birrulwalidain</h1>
-          <span className="text-xs text-slate-400 dark:text-white/30">jadwal kontrol dokter</span>
+        <div className="flex items-center justify-between">
+          <div className="flex items-baseline gap-2">
+            <h1 className="text-lg font-bold">Birrulwalidain</h1>
+            <span className="text-xs text-slate-400 dark:text-white/30">jadwal kontrol dokter</span>
+          </div>
+          <button
+            onClick={() => { setActivityForm({ schedule_id: upcoming[0]?.id ?? '', sub_activity: 'rujukan', note: '', activity_date: '' }); setShowActivityForm(true) }}
+            className="w-8 h-8 rounded-full bg-slate-900 dark:bg-white text-white dark:text-black flex items-center justify-center active:scale-90 transition"
+          >
+            <Plus size={15} strokeWidth={2.5} />
+          </button>
         </div>
       </div>
 
@@ -161,7 +169,7 @@ export default function BirrulwalidainPage() {
           <div className="flex items-center justify-center h-40 text-sm text-slate-400 dark:text-white/20">Memuat…</div>
         ) : (
           <>
-            {tab === 'checklist' && <ChecklistTab schedules={upcoming} activities={activities} onToggle={toggleDone} onEdit={openEdit} onAddActivity={() => { setActivityForm({ schedule_id: upcoming[0]?.id ?? '', sub_activity: 'rujukan', note: '', activity_date: '' }); setShowActivityForm(true) }} />}
+            {tab === 'checklist' && <ChecklistTab schedules={upcoming} activities={activities} onToggle={toggleDone} onEdit={openEdit} />}
             {tab === 'next' && <NextTab next={nextUp} upcoming={upcoming} onEdit={openEdit} />}
             {tab === 'history' && <HistoryTab schedules={history} onToggle={toggleDone} />}
           </>
@@ -478,26 +486,15 @@ function SubActivities({ s }: { s: Schedule }) {
 
 // ─── Tabs ─────────────────────────────────────────────────────────────────────
 
-function ChecklistTab({ schedules, activities, onToggle, onEdit, onAddActivity }: {
+function ChecklistTab({ schedules, activities, onToggle, onEdit }: {
   schedules: Schedule[]
   activities: Activity[]
   onToggle: (s: Schedule) => void
   onEdit: (s: Schedule) => void
-  onAddActivity: () => void
 }) {
-  const addBtn = (
-    <button
-      onClick={onAddActivity}
-      className="w-8 h-8 rounded-full bg-slate-900 dark:bg-white text-white dark:text-black flex items-center justify-center active:scale-90 transition flex-shrink-0"
-    >
-      <Plus size={15} strokeWidth={2.5} />
-    </button>
-  )
-
   if (schedules.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center h-48 gap-2 relative">
-        <div className="absolute top-4 right-4">{addBtn}</div>
+      <div className="flex flex-col items-center justify-center h-48 gap-2">
         <Check size={32} className="text-green-400" strokeWidth={1.5} />
         <p className="text-sm text-slate-400 dark:text-white/30">Semua jadwal sudah selesai</p>
       </div>
@@ -509,7 +506,6 @@ function ChecklistTab({ schedules, activities, onToggle, onEdit, onAddActivity }
 
   return (
     <div className="px-4 pt-4 space-y-5">
-      <div className="flex justify-end">{addBtn}</div>
       {overdue.length > 0 && (
         <section>
           <p className="text-[10px] font-semibold uppercase tracking-widest text-red-400 mb-2">Terlewat</p>
