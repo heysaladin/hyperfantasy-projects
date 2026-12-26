@@ -18,12 +18,26 @@ const EMPTY_FORM: ScheduleInput = {
   scheduled_date: '',
   notes: '',
   status: 'upcoming',
+  rujukan_status: 'aktif',
+  rujukan_expires_at: null,
+  jadwal_status: 'unscheduled',
+  jadwal_date: null,
+  antrian_status: 'unregistered',
+  antrian_code: null,
+  procedure_status: 'none',
+  procedure_name: 'Kontrol',
+  procedure_date: null,
 }
 
 type Tab = 'checklist' | 'next' | 'history'
 
-function dateObj(s: Schedule) {
-  return new Date(s.scheduled_date + 'T00:00:00')
+function toDate(dateStr: string) {
+  return new Date(dateStr + 'T00:00:00')
+}
+
+function fmtDate(dateStr: string | null, fmt = 'd MMM yyyy') {
+  if (!dateStr) return null
+  return format(toDate(dateStr), fmt, { locale: localeId })
 }
 
 export default function BirrulwalidainPage() {
@@ -34,7 +48,6 @@ export default function BirrulwalidainPage() {
   const [form, setForm] = useState<ScheduleInput>(EMPTY_FORM)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
-  const [deletingId, setDeletingId] = useState<string | null>(null)
 
   async function fetchSchedules() {
     setLoading(true)
@@ -57,6 +70,15 @@ export default function BirrulwalidainPage() {
       scheduled_date: s.scheduled_date,
       notes: s.notes ?? '',
       status: s.status,
+      rujukan_status: s.rujukan_status,
+      rujukan_expires_at: s.rujukan_expires_at,
+      jadwal_status: s.jadwal_status,
+      jadwal_date: s.jadwal_date,
+      antrian_status: s.antrian_status,
+      antrian_code: s.antrian_code,
+      procedure_status: s.procedure_status,
+      procedure_name: s.procedure_name,
+      procedure_date: s.procedure_date,
     })
     setEditingId(s.id)
     setShowForm(true)
@@ -76,6 +98,7 @@ export default function BirrulwalidainPage() {
       specialty: form.specialty || null,
       hospital: form.hospital || null,
       notes: form.notes || null,
+      antrian_code: form.antrian_code || null,
     }
     if (editingId) {
       await supabase.from('schedules').update(payload).eq('id', editingId)
@@ -85,13 +108,6 @@ export default function BirrulwalidainPage() {
     setSaving(false)
   }
 
-  async function handleDelete(id: string) {
-    setDeletingId(id)
-    await supabase.from('schedules').delete().eq('id', id)
-    await fetchSchedules()
-    setDeletingId(null)
-  }
-
   async function toggleDone(s: Schedule) {
     const next: Schedule['status'] = s.status === 'upcoming' ? 'done' : 'upcoming'
     await supabase.from('schedules').update({ status: next }).eq('id', s.id)
@@ -99,8 +115,10 @@ export default function BirrulwalidainPage() {
   }
 
   const upcoming = schedules.filter(s => s.status === 'upcoming')
-  const history = schedules.filter(s => s.status !== 'upcoming').reverse()
+  const history = schedules.filter(s => s.status !== 'upcoming').slice().reverse()
   const nextUp = upcoming[0] ?? null
+
+  const overdueCount = upcoming.filter(s => isPast(toDate(s.scheduled_date)) && !isToday(toDate(s.scheduled_date))).length
 
   return (
     <div className="flex flex-col bg-white dark:bg-black text-slate-900 dark:text-white" style={{ minHeight: '100dvh' }}>
@@ -123,29 +141,17 @@ export default function BirrulwalidainPage() {
           <div className="flex items-center justify-center h-40 text-sm text-slate-400 dark:text-white/20">Memuat…</div>
         ) : (
           <>
-            {tab === 'checklist' && (
-              <ChecklistTab
-                schedules={upcoming}
-                onToggle={toggleDone}
-              />
-            )}
-            {tab === 'next' && (
-              <NextTab next={nextUp} upcoming={upcoming} />
-            )}
-            {tab === 'history' && (
-              <HistoryTab
-                schedules={history}
-                onToggle={toggleDone}
-              />
-            )}
+            {tab === 'checklist' && <ChecklistTab schedules={upcoming} onToggle={toggleDone} onEdit={openEdit} />}
+            {tab === 'next' && <NextTab next={nextUp} upcoming={upcoming} onEdit={openEdit} />}
+            {tab === 'history' && <HistoryTab schedules={history} onToggle={toggleDone} />}
           </>
         )}
       </div>
 
       {/* Bottom Nav */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white/90 dark:bg-black/90 backdrop-blur-md border-t border-slate-100 dark:border-white/10 flex safe-pb">
+      <div className="fixed bottom-0 left-0 right-0 bg-white/90 dark:bg-black/90 backdrop-blur-md border-t border-slate-100 dark:border-white/10 flex pb-safe">
         {([
-          { key: 'checklist', label: 'Checklist', Icon: ListChecks, badge: upcoming.filter(s => isPast(dateObj(s)) && !isToday(dateObj(s))).length },
+          { key: 'checklist', label: 'Checklist', Icon: ListChecks, badge: overdueCount },
           { key: 'next', label: "What's Next?", Icon: Sparkles, badge: 0 },
           { key: 'history', label: 'History', Icon: Clock, badge: 0 },
         ] as const).map(({ key, label, Icon, badge }) => (
@@ -154,9 +160,7 @@ export default function BirrulwalidainPage() {
             onClick={() => setTab(key)}
             className={cn(
               'flex-1 flex flex-col items-center gap-1 py-3 transition relative',
-              tab === key
-                ? 'text-slate-900 dark:text-white'
-                : 'text-slate-400 dark:text-white/30'
+              tab === key ? 'text-slate-900 dark:text-white' : 'text-slate-400 dark:text-white/30'
             )}
           >
             <div className="relative">
@@ -178,52 +182,28 @@ export default function BirrulwalidainPage() {
           <div className="w-full bg-white dark:bg-zinc-900 rounded-t-2xl shadow-xl p-5 pb-8 max-h-[90dvh] overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
               <h2 className="font-semibold">Edit Jadwal</h2>
-              <button onClick={closeForm} className="p-1.5 text-slate-400 dark:text-white/30">
-                <X size={16} />
-              </button>
+              <button onClick={closeForm} className="p-1.5 text-slate-400 dark:text-white/30"><X size={16} /></button>
             </div>
+
             <div className="space-y-3">
+              {/* Main info */}
               <div className="grid grid-cols-2 gap-3">
                 <Field label="Pasien *">
-                  <input
-                    value={form.patient_name}
-                    onChange={e => setForm(f => ({ ...f, patient_name: e.target.value }))}
-                    placeholder="Ayah / Ibu"
-                    className={inputCls}
-                  />
+                  <input value={form.patient_name} onChange={e => setForm(f => ({ ...f, patient_name: e.target.value }))} placeholder="Ayah / Ibu" className={iCls} />
                 </Field>
                 <Field label="Tanggal *">
-                  <input
-                    type="date"
-                    value={form.scheduled_date}
-                    onChange={e => setForm(f => ({ ...f, scheduled_date: e.target.value }))}
-                    className={inputCls}
-                  />
+                  <input type="date" value={form.scheduled_date} onChange={e => setForm(f => ({ ...f, scheduled_date: e.target.value }))} className={iCls} />
                 </Field>
               </div>
               <Field label="Nama Dokter *">
-                <input
-                  value={form.doctor_name}
-                  onChange={e => setForm(f => ({ ...f, doctor_name: e.target.value }))}
-                  placeholder="dr. …"
-                  className={inputCls}
-                />
+                <input value={form.doctor_name} onChange={e => setForm(f => ({ ...f, doctor_name: e.target.value }))} placeholder="dr. …" className={iCls} />
               </Field>
               <div className="grid grid-cols-2 gap-3">
                 <Field label="Spesialisasi">
-                  <input
-                    value={form.specialty ?? ''}
-                    onChange={e => setForm(f => ({ ...f, specialty: e.target.value }))}
-                    placeholder="Jantung, Mata…"
-                    className={inputCls}
-                  />
+                  <input value={form.specialty ?? ''} onChange={e => setForm(f => ({ ...f, specialty: e.target.value }))} placeholder="Ortopedi…" className={iCls} />
                 </Field>
                 <Field label="Status">
-                  <select
-                    value={form.status}
-                    onChange={e => setForm(f => ({ ...f, status: e.target.value as Schedule['status'] }))}
-                    className={inputCls + ' bg-white dark:bg-zinc-900'}
-                  >
+                  <select value={form.status} onChange={e => setForm(f => ({ ...f, status: e.target.value as Schedule['status'] }))} className={iCls + ' bg-white dark:bg-zinc-900'}>
                     <option value="upcoming">Akan datang</option>
                     <option value="done">Selesai</option>
                     <option value="cancelled">Batal</option>
@@ -231,27 +211,79 @@ export default function BirrulwalidainPage() {
                 </Field>
               </div>
               <Field label="Rumah Sakit / Klinik">
-                <input
-                  value={form.hospital ?? ''}
-                  onChange={e => setForm(f => ({ ...f, hospital: e.target.value }))}
-                  placeholder="RS …"
-                  className={inputCls}
-                />
+                <input value={form.hospital ?? ''} onChange={e => setForm(f => ({ ...f, hospital: e.target.value }))} placeholder="RS …" className={iCls} />
               </Field>
+
+              {/* Divider */}
+              <div className="border-t border-slate-100 dark:border-white/10 pt-3">
+                <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-400 dark:text-white/30 mb-3">Sub-activity</p>
+
+                {/* Rujukan */}
+                <div className="grid grid-cols-2 gap-3 mb-3">
+                  <Field label="Rujukan">
+                    <select value={form.rujukan_status} onChange={e => setForm(f => ({ ...f, rujukan_status: e.target.value as Schedule['rujukan_status'] }))} className={iCls + ' bg-white dark:bg-zinc-900'}>
+                      <option value="aktif">Aktif</option>
+                      <option value="expired">Expired</option>
+                    </select>
+                  </Field>
+                  <Field label="Berlaku sampai">
+                    <input type="date" value={form.rujukan_expires_at ?? ''} onChange={e => setForm(f => ({ ...f, rujukan_expires_at: e.target.value || null }))} className={iCls} />
+                  </Field>
+                </div>
+
+                {/* Jadwal Kontrol */}
+                <div className="grid grid-cols-2 gap-3 mb-3">
+                  <Field label="Jadwal Kontrol">
+                    <select value={form.jadwal_status} onChange={e => setForm(f => ({ ...f, jadwal_status: e.target.value as Schedule['jadwal_status'] }))} className={iCls + ' bg-white dark:bg-zinc-900'}>
+                      <option value="unscheduled">Belum dijadwalkan</option>
+                      <option value="scheduled">Sudah dijadwalkan</option>
+                    </select>
+                  </Field>
+                  <Field label="Tanggal Jadwal">
+                    <input type="date" value={form.jadwal_date ?? ''} onChange={e => setForm(f => ({ ...f, jadwal_date: e.target.value || null }))} className={iCls} />
+                  </Field>
+                </div>
+
+                {/* Antrian */}
+                <div className="grid grid-cols-2 gap-3 mb-3">
+                  <Field label="Antrian">
+                    <select value={form.antrian_status} onChange={e => setForm(f => ({ ...f, antrian_status: e.target.value as Schedule['antrian_status'] }))} className={iCls + ' bg-white dark:bg-zinc-900'}>
+                      <option value="unregistered">Belum daftar</option>
+                      <option value="registered">Sudah daftar</option>
+                    </select>
+                  </Field>
+                  <Field label="Kode Antrian">
+                    <input value={form.antrian_code ?? ''} onChange={e => setForm(f => ({ ...f, antrian_code: e.target.value || null }))} placeholder="32423" className={iCls} />
+                  </Field>
+                </div>
+
+                {/* Prosedur */}
+                <div className="grid grid-cols-2 gap-3 mb-3">
+                  <Field label="Prosedur">
+                    <select value={form.procedure_status} onChange={e => setForm(f => ({ ...f, procedure_status: e.target.value as Schedule['procedure_status'] }))} className={iCls + ' bg-white dark:bg-zinc-900'}>
+                      <option value="none">Tidak ada</option>
+                      <option value="unscheduled">Belum dijadwalkan</option>
+                      <option value="scheduled">Dijadwalkan</option>
+                    </select>
+                  </Field>
+                  <Field label="Nama Prosedur">
+                    <input value={form.procedure_name} onChange={e => setForm(f => ({ ...f, procedure_name: e.target.value }))} placeholder="Kontrol" className={iCls} />
+                  </Field>
+                </div>
+                {form.procedure_status === 'scheduled' && (
+                  <Field label="Tanggal Prosedur">
+                    <input type="date" value={form.procedure_date ?? ''} onChange={e => setForm(f => ({ ...f, procedure_date: e.target.value || null }))} className={iCls} />
+                  </Field>
+                )}
+              </div>
+
               <Field label="Catatan">
-                <textarea
-                  value={form.notes ?? ''}
-                  onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
-                  placeholder="Bawa hasil lab, puasa, dll."
-                  rows={2}
-                  className={inputCls + ' resize-none'}
-                />
+                <textarea value={form.notes ?? ''} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} placeholder="Bawa hasil lab, puasa, dll." rows={2} className={iCls + ' resize-none'} />
               </Field>
             </div>
+
             <div className="flex gap-2 mt-5">
-              <button onClick={closeForm} className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 text-sm text-slate-500 dark:text-white/40">
-                Batal
-              </button>
+              <button onClick={closeForm} className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 text-sm text-slate-500 dark:text-white/40">Batal</button>
               <button
                 onClick={handleSave}
                 disabled={saving || !form.patient_name || !form.doctor_name || !form.scheduled_date}
@@ -267,7 +299,7 @@ export default function BirrulwalidainPage() {
   )
 }
 
-const inputCls = 'w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-white/10 bg-transparent text-sm outline-none focus:border-slate-400 dark:focus:border-white/30 transition'
+const iCls = 'w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-white/10 bg-transparent text-sm outline-none focus:border-slate-400 dark:focus:border-white/30 transition'
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -278,12 +310,80 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   )
 }
 
-function ChecklistTab({
-  schedules,
-  onToggle,
-}: {
+// ─── Sub-activities grid ──────────────────────────────────────────────────────
+
+type SubStatus = 'active' | 'scheduled' | 'pending' | 'warn' | 'none'
+
+function SubItem({ label, status, primary, secondary }: {
+  label: string
+  status: SubStatus
+  primary: string
+  secondary?: string | null
+}) {
+  const dot: Record<SubStatus, string> = {
+    active:    'bg-emerald-500',
+    scheduled: 'bg-blue-500',
+    pending:   'bg-slate-300 dark:bg-white/20',
+    warn:      'bg-red-500',
+    none:      'bg-slate-200 dark:bg-white/10',
+  }
+  const text: Record<SubStatus, string> = {
+    active:    'text-emerald-700 dark:text-emerald-400',
+    scheduled: 'text-blue-700 dark:text-blue-400',
+    pending:   'text-slate-400 dark:text-white/30',
+    warn:      'text-red-600 dark:text-red-400',
+    none:      'text-slate-300 dark:text-white/20',
+  }
+
+  return (
+    <div className="bg-slate-50 dark:bg-white/[0.03] rounded-lg p-2.5">
+      <p className="text-[9px] font-semibold uppercase tracking-widest text-slate-400 dark:text-white/25 mb-1.5">{label}</p>
+      <div className="flex items-center gap-1.5">
+        <span className={cn('w-1.5 h-1.5 rounded-full flex-shrink-0 mt-px', dot[status])} />
+        <span className={cn('text-[11px] font-medium leading-tight', text[status])}>{primary}</span>
+      </div>
+      {secondary && <p className="text-[10px] text-slate-400 dark:text-white/25 mt-0.5 ml-3 leading-tight">{secondary}</p>}
+    </div>
+  )
+}
+
+function SubActivities({ s }: { s: Schedule }) {
+  const rujukanExpiry = fmtDate(s.rujukan_expires_at, 'd MMM yyyy')
+
+  return (
+    <div className="grid grid-cols-2 gap-1.5 mt-3">
+      <SubItem
+        label="Rujukan"
+        status={s.rujukan_status === 'aktif' ? 'active' : 'warn'}
+        primary={s.rujukan_status === 'aktif' ? 'Aktif' : 'Expired'}
+        secondary={rujukanExpiry ? `s/d ${rujukanExpiry}` : null}
+      />
+      <SubItem
+        label="Jadwal Kontrol"
+        status={s.jadwal_status === 'scheduled' ? 'scheduled' : 'pending'}
+        primary={s.jadwal_status === 'scheduled' ? (fmtDate(s.jadwal_date) ?? '—') : 'Belum dijadwalkan'}
+      />
+      <SubItem
+        label="Antrian"
+        status={s.antrian_status === 'registered' ? 'active' : 'pending'}
+        primary={s.antrian_status === 'registered' ? `No. ${s.antrian_code}` : 'Belum daftar'}
+      />
+      <SubItem
+        label="Prosedur"
+        status={s.procedure_status === 'scheduled' ? 'scheduled' : s.procedure_status === 'unscheduled' ? 'pending' : 'none'}
+        primary={s.procedure_status === 'none' ? '—' : s.procedure_name}
+        secondary={s.procedure_status === 'scheduled' ? fmtDate(s.procedure_date) : null}
+      />
+    </div>
+  )
+}
+
+// ─── Tabs ─────────────────────────────────────────────────────────────────────
+
+function ChecklistTab({ schedules, onToggle, onEdit }: {
   schedules: Schedule[]
   onToggle: (s: Schedule) => void
+  onEdit: (s: Schedule) => void
 }) {
   if (schedules.length === 0) {
     return (
@@ -294,28 +394,24 @@ function ChecklistTab({
     )
   }
 
-  const overdue = schedules.filter(s => isPast(dateObj(s)) && !isToday(dateObj(s)))
-  const upcoming = schedules.filter(s => !isPast(dateObj(s)) || isToday(dateObj(s)))
+  const overdue = schedules.filter(s => isPast(toDate(s.scheduled_date)) && !isToday(toDate(s.scheduled_date)))
+  const upcoming = schedules.filter(s => !isPast(toDate(s.scheduled_date)) || isToday(toDate(s.scheduled_date)))
 
   return (
     <div className="px-4 pt-4 space-y-5">
       {overdue.length > 0 && (
         <section>
           <p className="text-[10px] font-semibold uppercase tracking-widest text-red-400 mb-2">Terlewat</p>
-          <div className="space-y-2">
-            {overdue.map(s => (
-              <ChecklistItem key={s.id} s={s} onToggle={onToggle} />
-            ))}
+          <div className="space-y-3">
+            {overdue.map(s => <ScheduleCard key={s.id} s={s} onToggle={onToggle} onEdit={onEdit} />)}
           </div>
         </section>
       )}
       {upcoming.length > 0 && (
         <section>
           <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-400 dark:text-white/30 mb-2">Akan Datang</p>
-          <div className="space-y-2">
-            {upcoming.map(s => (
-              <ChecklistItem key={s.id} s={s} onToggle={onToggle} />
-            ))}
+          <div className="space-y-3">
+            {upcoming.map(s => <ScheduleCard key={s.id} s={s} onToggle={onToggle} onEdit={onEdit} />)}
           </div>
         </section>
       )}
@@ -323,54 +419,62 @@ function ChecklistTab({
   )
 }
 
-function ChecklistItem({
-  s,
-  onToggle,
-}: {
+function ScheduleCard({ s, onToggle, onEdit }: {
   s: Schedule
   onToggle: (s: Schedule) => void
+  onEdit: (s: Schedule) => void
 }) {
-  const d = dateObj(s)
+  const d = toDate(s.scheduled_date)
   const overdue = isPast(d) && !isToday(d)
 
   return (
-    <div className="flex items-center gap-3 p-3 rounded-xl border border-slate-100 dark:border-white/10 bg-white dark:bg-white/[0.02]">
-      <button
-        onClick={() => onToggle(s)}
-        className={cn(
-          'flex-shrink-0 w-6 h-6 rounded-full border-2 flex items-center justify-center transition active:scale-90',
-          overdue
-            ? 'border-red-400 active:bg-red-50'
-            : 'border-slate-300 dark:border-white/20 active:bg-slate-50 dark:active:bg-white/5'
-        )}
-      >
-        <span className="sr-only">Tandai selesai</span>
-      </button>
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium truncate">{s.doctor_name}{s.specialty ? ` · ${s.specialty}` : ''}</p>
-        <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-          <span className="flex items-center gap-1 text-xs text-slate-400 dark:text-white/30">
-            <User size={10} />{s.patient_name}
-          </span>
-          <span className={cn('flex items-center gap-1 text-xs', overdue ? 'text-red-500 font-medium' : 'text-slate-400 dark:text-white/30')}>
-            <CalendarDays size={10} />
-            {format(d, 'd MMM yyyy', { locale: localeId })}
-            {isToday(d) && ' · Hari ini'}
-            {overdue && ' · Terlewat'}
-          </span>
-          {s.hospital && (
-            <span className="flex items-center gap-1 text-xs text-slate-400 dark:text-white/30 truncate">
-              <Building2 size={10} />{s.hospital}
-            </span>
+    <div
+      className="p-3.5 rounded-xl border border-slate-100 dark:border-white/10 bg-white dark:bg-white/[0.02] active:bg-slate-50 dark:active:bg-white/[0.04] transition cursor-pointer"
+      onClick={() => onEdit(s)}
+    >
+      {/* Header row */}
+      <div className="flex items-start gap-3">
+        <button
+          onClick={e => { e.stopPropagation(); onToggle(s) }}
+          className={cn(
+            'mt-0.5 flex-shrink-0 w-5 h-5 rounded-full border-2 flex items-center justify-center transition active:scale-90',
+            overdue ? 'border-red-400' : 'border-slate-300 dark:border-white/20'
           )}
+        >
+          <span className="sr-only">Tandai selesai</span>
+        </button>
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-semibold leading-tight">{s.doctor_name}{s.specialty ? ` · ${s.specialty}` : ''}</p>
+          <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+            <span className="flex items-center gap-1 text-xs text-slate-400 dark:text-white/30">
+              <User size={10} />{s.patient_name}
+            </span>
+            <span className={cn('flex items-center gap-1 text-xs', overdue ? 'text-red-500 font-medium' : 'text-slate-400 dark:text-white/30')}>
+              <CalendarDays size={10} />
+              {format(d, 'd MMM yyyy', { locale: localeId })}
+              {isToday(d) && ' · Hari ini'}
+              {overdue && ' · Terlewat'}
+            </span>
+            {s.hospital && (
+              <span className="flex items-center gap-1 text-xs text-slate-400 dark:text-white/30 truncate">
+                <Building2 size={10} />{s.hospital}
+              </span>
+            )}
+          </div>
         </div>
-        {s.notes && <p className="text-xs text-slate-400 dark:text-white/30 mt-0.5 italic truncate">"{s.notes}"</p>}
       </div>
+
+      {/* Sub-activities */}
+      <SubActivities s={s} />
     </div>
   )
 }
 
-function NextTab({ next, upcoming }: { next: Schedule | null; upcoming: Schedule[] }) {
+function NextTab({ next, upcoming, onEdit }: {
+  next: Schedule | null
+  upcoming: Schedule[]
+  onEdit: (s: Schedule) => void
+}) {
   if (!next) {
     return (
       <div className="flex flex-col items-center justify-center h-48 gap-2">
@@ -380,7 +484,7 @@ function NextTab({ next, upcoming }: { next: Schedule | null; upcoming: Schedule
     )
   }
 
-  const d = dateObj(next)
+  const d = toDate(next.scheduled_date)
   const daysLeft = differenceInCalendarDays(d, new Date())
   const isOverdue = daysLeft < 0
   const isNow = isToday(d)
@@ -388,57 +492,53 @@ function NextTab({ next, upcoming }: { next: Schedule | null; upcoming: Schedule
   return (
     <div className="px-4 pt-5 space-y-4">
       {/* Hero card */}
-      <div className={cn(
-        'rounded-2xl p-5',
-        isNow ? 'bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50'
+      <div
+        className={cn(
+          'rounded-2xl p-5 cursor-pointer active:opacity-80 transition',
+          isNow    ? 'bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50'
           : isOverdue ? 'bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/50'
           : 'bg-slate-50 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10'
-      )}>
-        <div className="mb-3">
-          <p className="text-xs font-semibold uppercase tracking-widest text-slate-400 dark:text-white/30 mb-1">
-            {isNow ? '— Hari Ini —' : isOverdue ? '— Terlewat —' : '— Berikutnya —'}
-          </p>
-          <p className="text-2xl font-bold leading-tight">{next.doctor_name}</p>
-          {next.specialty && <p className="text-sm text-slate-500 dark:text-white/40">{next.specialty}</p>}
-        </div>
+        )}
+        onClick={() => onEdit(next)}
+      >
+        <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-400 dark:text-white/30 mb-1">
+          {isNow ? '— Hari Ini —' : isOverdue ? '— Terlewat —' : '— Berikutnya —'}
+        </p>
+        <p className="text-2xl font-bold leading-tight">{next.doctor_name}</p>
+        {next.specialty && <p className="text-sm text-slate-500 dark:text-white/40 mb-3">{next.specialty}</p>}
 
-        <div className="space-y-1.5">
+        <div className="space-y-1 mt-2">
           <div className="flex items-center gap-2 text-sm">
-            <CalendarDays size={14} className="text-slate-400 dark:text-white/30 flex-shrink-0" />
+            <CalendarDays size={13} className="text-slate-400 dark:text-white/30 flex-shrink-0" />
             <span className="font-medium">{format(d, 'EEEE, d MMMM yyyy', { locale: localeId })}</span>
           </div>
           {next.hospital && (
             <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-white/40">
-              <Building2 size={14} className="flex-shrink-0" />
-              <span>{next.hospital}</span>
+              <Building2 size={13} className="flex-shrink-0" /><span>{next.hospital}</span>
             </div>
           )}
           <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-white/40">
-            <User size={14} className="flex-shrink-0" />
-            <span>{next.patient_name}</span>
+            <User size={13} className="flex-shrink-0" /><span>{next.patient_name}</span>
           </div>
         </div>
 
         {/* Countdown */}
         <div className={cn(
           'mt-4 rounded-xl px-4 py-2.5 text-center',
-          isNow ? 'bg-amber-100 dark:bg-amber-900/40'
-            : isOverdue ? 'bg-red-100 dark:bg-red-900/40'
-            : 'bg-white dark:bg-white/5'
+          isNow ? 'bg-amber-100 dark:bg-amber-900/40' : isOverdue ? 'bg-red-100 dark:bg-red-900/40' : 'bg-white dark:bg-white/5'
         )}>
           <p className={cn(
             'text-xl font-bold',
-            isNow ? 'text-amber-700 dark:text-amber-300'
-              : isOverdue ? 'text-red-600 dark:text-red-400'
-              : 'text-slate-700 dark:text-white/80'
+            isNow ? 'text-amber-700 dark:text-amber-300' : isOverdue ? 'text-red-600 dark:text-red-400' : 'text-slate-700 dark:text-white/80'
           )}>
             {isNow ? 'Hari ini' : isOverdue ? `${Math.abs(daysLeft)} hari lalu` : `${daysLeft} hari lagi`}
           </p>
         </div>
 
-        {next.notes && (
-          <p className="mt-3 text-xs text-slate-400 dark:text-white/30 italic">"{next.notes}"</p>
-        )}
+        {/* Sub-activities */}
+        <SubActivities s={next} />
+
+        {next.notes && <p className="mt-3 text-xs text-slate-400 dark:text-white/30 italic">"{next.notes}"</p>}
       </div>
 
       {/* Next 3 */}
@@ -447,7 +547,7 @@ function NextTab({ next, upcoming }: { next: Schedule | null; upcoming: Schedule
           <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-400 dark:text-white/30 mb-2">Setelah ini</p>
           <div className="space-y-2">
             {upcoming.slice(1, 4).map(s => {
-              const sd = dateObj(s)
+              const sd = toDate(s.scheduled_date)
               const dl = differenceInCalendarDays(sd, new Date())
               return (
                 <div key={s.id} className="flex items-center gap-3 px-3 py-2.5 rounded-xl border border-slate-100 dark:border-white/10">
@@ -468,10 +568,7 @@ function NextTab({ next, upcoming }: { next: Schedule | null; upcoming: Schedule
   )
 }
 
-function HistoryTab({
-  schedules,
-  onToggle,
-}: {
+function HistoryTab({ schedules, onToggle }: {
   schedules: Schedule[]
   onToggle: (s: Schedule) => void
 }) {
@@ -487,16 +584,13 @@ function HistoryTab({
   return (
     <div className="px-4 pt-4 space-y-2">
       {schedules.map(s => {
-        const d = dateObj(s)
         const isDone = s.status === 'done'
         return (
           <div
             key={s.id}
             className={cn(
               'flex items-center gap-3 p-3 rounded-xl border transition',
-              isDone
-                ? 'border-slate-100 dark:border-white/10'
-                : 'border-slate-100 dark:border-white/5 opacity-50'
+              isDone ? 'border-slate-100 dark:border-white/10' : 'border-slate-100 dark:border-white/5 opacity-50'
             )}
           >
             <button
@@ -512,12 +606,9 @@ function HistoryTab({
               <p className={cn('text-sm font-medium truncate', !isDone && 'line-through')}>
                 {s.doctor_name}{s.specialty ? ` · ${s.specialty}` : ''}
               </p>
-              <div className="flex items-center gap-2 mt-0.5">
-                <span className="text-xs text-slate-400 dark:text-white/30">
-                  {s.patient_name} · {format(d, 'd MMM yyyy', { locale: localeId })}
-                </span>
-                {!isDone && <span className="text-xs text-slate-400 dark:text-white/30">· Batal</span>}
-              </div>
+              <p className="text-xs text-slate-400 dark:text-white/30">
+                {s.patient_name} · {fmtDate(s.scheduled_date)}{!isDone && ' · Batal'}
+              </p>
             </div>
           </div>
         )

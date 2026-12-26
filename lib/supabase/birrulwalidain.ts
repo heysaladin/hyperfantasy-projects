@@ -11,6 +11,16 @@ export type Schedule = {
   status: 'upcoming' | 'done' | 'cancelled'
   created_at: string
   updated_at: string
+  // Sub-activities
+  rujukan_status: 'aktif' | 'expired'
+  rujukan_expires_at: string | null
+  jadwal_status: 'unscheduled' | 'scheduled'
+  jadwal_date: string | null
+  antrian_status: 'unregistered' | 'registered'
+  antrian_code: string | null
+  procedure_status: 'none' | 'unscheduled' | 'scheduled'
+  procedure_name: string
+  procedure_date: string | null
 }
 
 export type ScheduleInput = Omit<Schedule, 'id' | 'created_at' | 'updated_at'>
