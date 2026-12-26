@@ -1,8 +1,6 @@
 'use client'
 
-export const dynamic = 'force-dynamic'
-
-import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import NextImage from 'next/image'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -366,7 +364,7 @@ function writeCache(items: any[]) {
 
 // ---------- main page ----------
 
-export default function ProjectsPage() {
+function ProjectsContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
 
@@ -1102,5 +1100,13 @@ export default function ProjectsPage() {
 
       <HomeFloatingCTA ctaBtnId="" alwaysVisible />
     </div>
+  )
+}
+
+export default function ProjectsPage() {
+  return (
+    <Suspense>
+      <ProjectsContent />
+    </Suspense>
   )
 }
