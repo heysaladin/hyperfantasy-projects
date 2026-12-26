@@ -303,17 +303,6 @@ export default function EnquiryPage() {
                     className="enq-chips"
                     onKeyDown={handleBudgetKeyDown}
                     style={{ paddingTop: '6px' }}
-                    onKeyDown={(e) => {
-                      const buttons = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('button[role="radio"]'))
-                      const idx = buttons.indexOf(document.activeElement as HTMLButtonElement)
-                      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
-                        e.preventDefault()
-                        buttons[(idx + 1) % buttons.length]?.focus()
-                      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
-                        e.preventDefault()
-                        buttons[(idx - 1 + buttons.length) % buttons.length]?.focus()
-                      }
-                    }}
                   >
                     {BUDGET_OPTIONS.map(opt => (
                       <button
