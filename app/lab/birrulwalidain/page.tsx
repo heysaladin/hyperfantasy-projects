@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { format, isPast, isToday, differenceInCalendarDays } from 'date-fns'
 import { id as localeId } from 'date-fns/locale'
-import { X, Check, CalendarDays, Building2, User, ListChecks, Clock, Sparkles, ChevronLeft, Plus } from 'lucide-react'
+import { X, Check, CalendarDays, Building2, User, ListChecks, Clock, Sparkles, ChevronLeft, Plus, MoreVertical } from 'lucide-react'
 import Link from 'next/link'
 import { createBirrulwalidainClient, type Schedule, type ScheduleInput, type Activity } from '@/lib/supabase/birrulwalidain'
 import { cn } from '@/lib/utils'
@@ -50,8 +50,12 @@ export default function BirrulwalidainPage() {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [showActivityForm, setShowActivityForm] = useState(false)
-  const [activityForm, setActivityForm] = useState({ schedule_id: '', sub_activity: 'rujukan' as Activity['sub_activity'], note: '', activity_date: '' })
+  const [activityForm, setActivityForm] = useState({ schedule_id: '', sub_activity: 'rujukan' as Activity['sub_activity'], note: '', activity_date: '', activity_time: '' })
+  const [editingActivityId, setEditingActivityId] = useState<string | null>(null)
   const [savingActivity, setSavingActivity] = useState(false)
+  const [activityMenu, setActivityMenu] = useState<string | null>(null)
+  const [deleteActivityId, setDeleteActivityId] = useState<string | null>(null)
+  const [deletingActivity, setDeletingActivity] = useState(false)
 
   async function fetchSchedules() {
     setLoading(true)
@@ -119,19 +123,51 @@ export default function BirrulwalidainPage() {
     setSchedules(prev => prev.map(x => x.id === s.id ? { ...x, status: next } : x))
   }
 
+  function openEditActivity(a: Activity) {
+    setActivityForm({
+      schedule_id: a.schedule_id ?? 'lain-lain',
+      sub_activity: a.sub_activity,
+      note: a.note,
+      activity_date: a.activity_date ?? '',
+      activity_time: a.activity_time ?? '',
+    })
+    setEditingActivityId(a.id)
+    setActivityMenu(null)
+    setShowActivityForm(true)
+  }
+
   async function handleSaveActivity() {
-    if (!activityForm.schedule_id || !activityForm.note.trim()) return
+    if (!activityForm.note.trim()) return
     setSavingActivity(true)
-    await supabase.from('activities').insert({
-      schedule_id: activityForm.schedule_id,
+    const scheduleId = activityForm.schedule_id === 'lain-lain' || !activityForm.schedule_id ? null : activityForm.schedule_id
+    const payload = {
+      schedule_id: scheduleId,
       sub_activity: activityForm.sub_activity,
       note: activityForm.note.trim(),
       activity_date: activityForm.activity_date || null,
-    })
+      activity_time: activityForm.activity_time || null,
+    }
+    if (editingActivityId) {
+      const { error } = await supabase.from('activities').update(payload).eq('id', editingActivityId)
+      if (error) { console.error('update activity error:', error); setSavingActivity(false); return }
+    } else {
+      const { error } = await supabase.from('activities').insert(payload)
+      if (error) { console.error('insert activity error:', error); setSavingActivity(false); return }
+    }
     await fetchSchedules()
     setShowActivityForm(false)
-    setActivityForm({ schedule_id: '', sub_activity: 'rujukan', note: '', activity_date: '' })
+    setEditingActivityId(null)
+    setActivityForm({ schedule_id: '', sub_activity: 'rujukan', note: '', activity_date: '', activity_time: '' })
     setSavingActivity(false)
+  }
+
+  async function handleDeleteActivity() {
+    if (!deleteActivityId) return
+    setDeletingActivity(true)
+    await supabase.from('activities').delete().eq('id', deleteActivityId)
+    await fetchSchedules()
+    setDeleteActivityId(null)
+    setDeletingActivity(false)
   }
 
   const upcoming = schedules.filter(s => s.status === 'upcoming')
@@ -155,7 +191,7 @@ export default function BirrulwalidainPage() {
             <span className="text-xs text-slate-400 dark:text-white/30">jadwal kontrol dokter</span>
           </div>
           <button
-            onClick={() => { setActivityForm({ schedule_id: upcoming[0]?.id ?? '', sub_activity: 'rujukan', note: '', activity_date: '' }); setShowActivityForm(true) }}
+            onClick={() => { setEditingActivityId(null); setActivityForm({ schedule_id: upcoming[0]?.id ?? '', sub_activity: 'rujukan', note: '', activity_date: '', activity_time: '' }); setShowActivityForm(true) }}
             className="w-8 h-8 rounded-full bg-slate-900 dark:bg-white text-white dark:text-black flex items-center justify-center active:scale-90 transition"
           >
             <Plus size={15} strokeWidth={2.5} />
@@ -164,14 +200,14 @@ export default function BirrulwalidainPage() {
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto pb-24">
+      <div className="flex-1 overflow-y-auto pb-24" onClick={() => setActivityMenu(null)}>
         {loading ? (
           <div className="flex items-center justify-center h-40 text-sm text-slate-400 dark:text-white/20">Memuat…</div>
         ) : (
           <>
             {tab === 'checklist' && <ChecklistTab schedules={upcoming} activities={activities} onToggle={toggleDone} onEdit={openEdit} />}
             {tab === 'next' && <NextTab next={nextUp} upcoming={upcoming} onEdit={openEdit} />}
-            {tab === 'history' && <HistoryTab schedules={history} activities={activities} onToggle={toggleDone} />}
+            {tab === 'history' && <HistoryTab schedules={history} allSchedules={schedules} activities={activities} onToggle={toggleDone} activityMenu={activityMenu} setActivityMenu={setActivityMenu} onEditActivity={openEditActivity} onDeleteActivity={id => { setDeleteActivityId(id); setActivityMenu(null) }} />}
           </>
         )}
       </div>
@@ -209,8 +245,8 @@ export default function BirrulwalidainPage() {
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-sm">
           <div className="w-full bg-white dark:bg-zinc-900 rounded-t-2xl shadow-xl p-5 pb-8">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-semibold">Tambah Aktivitas</h2>
-              <button onClick={() => setShowActivityForm(false)} className="p-1.5 text-slate-400 dark:text-white/30"><X size={16} /></button>
+              <h2 className="font-semibold">{editingActivityId ? 'Edit Aktivitas' : 'Tambah Aktivitas'}</h2>
+              <button onClick={() => { setShowActivityForm(false); setEditingActivityId(null) }} className="p-1.5 text-slate-400 dark:text-white/30"><X size={16} /></button>
             </div>
             <div className="space-y-3">
               <Field label="Jadwal">
@@ -223,6 +259,7 @@ export default function BirrulwalidainPage() {
                   {upcoming.map(s => (
                     <option key={s.id} value={s.id}>{s.patient_name} · {s.doctor_name}</option>
                   ))}
+                  <option value="lain-lain">Lain-lain</option>
                 </select>
               </Field>
               <Field label="Sub-activity">
@@ -253,23 +290,53 @@ export default function BirrulwalidainPage() {
                   autoFocus
                 />
               </Field>
-              <Field label="Tanggal">
-                <input
-                  type="date"
-                  value={activityForm.activity_date}
-                  onChange={e => setActivityForm(f => ({ ...f, activity_date: e.target.value }))}
-                  className={iCls}
-                />
-              </Field>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Tanggal">
+                  <input
+                    type="date"
+                    value={activityForm.activity_date}
+                    onChange={e => setActivityForm(f => ({ ...f, activity_date: e.target.value }))}
+                    className={iCls}
+                  />
+                </Field>
+                <Field label="Waktu">
+                  <input
+                    type="time"
+                    value={activityForm.activity_time}
+                    onChange={e => setActivityForm(f => ({ ...f, activity_time: e.target.value }))}
+                    className={iCls}
+                  />
+                </Field>
+              </div>
             </div>
             <div className="flex gap-2 mt-5">
               <button onClick={() => setShowActivityForm(false)} className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 text-sm text-slate-500 dark:text-white/40">Batal</button>
               <button
                 onClick={handleSaveActivity}
-                disabled={savingActivity || !activityForm.schedule_id || !activityForm.note.trim()}
+                disabled={savingActivity || !activityForm.note.trim()}
                 className="flex-1 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-black text-sm font-medium disabled:opacity-40"
               >
                 {savingActivity ? 'Menyimpan…' : 'Simpan'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Activity Confirm */}
+      {deleteActivityId && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm px-6">
+          <div className="w-full max-w-sm bg-white dark:bg-zinc-900 rounded-2xl shadow-xl p-5">
+            <h2 className="font-semibold text-sm mb-1">Hapus aktivitas?</h2>
+            <p className="text-xs text-slate-400 dark:text-white/30 mb-5">Aktivitas ini akan dihapus permanen dan tidak bisa dikembalikan.</p>
+            <div className="flex gap-2">
+              <button onClick={() => setDeleteActivityId(null)} className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 text-sm text-slate-500 dark:text-white/40">Batal</button>
+              <button
+                onClick={handleDeleteActivity}
+                disabled={deletingActivity}
+                className="flex-1 py-2.5 rounded-xl bg-red-500 text-white text-sm font-medium disabled:opacity-40"
+              >
+                {deletingActivity ? 'Menghapus…' : 'Hapus'}
               </button>
             </div>
           </div>
@@ -685,10 +752,15 @@ function NextTab({ next, upcoming, onEdit }: {
   )
 }
 
-function HistoryTab({ schedules, activities, onToggle }: {
+function HistoryTab({ schedules, allSchedules, activities, onToggle, activityMenu, setActivityMenu, onEditActivity, onDeleteActivity }: {
   schedules: Schedule[]
+  allSchedules: Schedule[]
   activities: Activity[]
   onToggle: (s: Schedule) => void
+  activityMenu: string | null
+  setActivityMenu: (id: string | null) => void
+  onEditActivity: (a: Activity) => void
+  onDeleteActivity: (id: string) => void
 }) {
   if (schedules.length === 0 && activities.length === 0) {
     return (
@@ -737,19 +809,54 @@ function HistoryTab({ schedules, activities, onToggle }: {
         <section>
           <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-400 dark:text-white/30 mb-2">Aktivitas</p>
           <div className="space-y-2">
-            {activities.map(a => (
-              <div key={a.id} className="flex items-start gap-2 p-3 rounded-xl border border-slate-100 dark:border-white/10">
+            {activities.map(a => {
+              const linkedSchedule = a.schedule_id ? allSchedules.find(s => s.id === a.schedule_id) : null
+              return (
+              <div key={a.id} className="relative flex items-start gap-2 p-3 rounded-xl border border-slate-100 dark:border-white/10">
                 <span className={cn('mt-0.5 text-[9px] font-semibold px-1.5 py-0.5 rounded flex-shrink-0', SA_COLOR[a.sub_activity])}>
                   {SA_LABEL[a.sub_activity]}
                 </span>
                 <div className="flex-1 min-w-0">
                   <p className="text-xs text-slate-600 dark:text-white/60 leading-snug">{a.note}</p>
-                  {a.activity_date && (
-                    <p className="text-[10px] text-slate-400 dark:text-white/25 mt-0.5">{fmtDate(a.activity_date)}</p>
+                  {(a.activity_date || a.activity_time) && (
+                    <p className="text-[10px] text-slate-400 dark:text-white/25 mt-0.5">
+                      {[a.activity_date ? fmtDate(a.activity_date) : null, a.activity_time ? a.activity_time.slice(0, 5) : null].filter(Boolean).join(' · ')}
+                    </p>
+                  )}
+                  {linkedSchedule && (
+                    <div className="mt-2 flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-white/[0.03] border border-slate-100 dark:border-white/[0.06]">
+                      <CalendarDays size={9} className="text-slate-400 dark:text-white/25 flex-shrink-0" />
+                      <span className="text-[10px] text-slate-500 dark:text-white/35 truncate">
+                        {linkedSchedule.patient_name} · {linkedSchedule.doctor_name}
+                        {linkedSchedule.specialty ? ` · ${linkedSchedule.specialty}` : ''}
+                      </span>
+                    </div>
                   )}
                 </div>
+                <button
+                  onClick={e => { e.stopPropagation(); setActivityMenu(activityMenu === a.id ? null : a.id) }}
+                  className="p-1 -mr-0.5 text-slate-300 dark:text-white/20 hover:text-slate-500 dark:hover:text-white/40 flex-shrink-0 transition"
+                >
+                  <MoreVertical size={14} />
+                </button>
+                {activityMenu === a.id && (
+                  <div onClick={e => e.stopPropagation()} className="absolute right-2 top-9 z-20 bg-white dark:bg-zinc-800 border border-slate-100 dark:border-white/10 rounded-xl shadow-lg overflow-hidden min-w-[110px]">
+                    <button
+                      onClick={() => onEditActivity(a)}
+                      className="w-full px-4 py-2.5 text-sm text-left hover:bg-slate-50 dark:hover:bg-white/5 transition"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      onClick={() => onDeleteActivity(a.id)}
+                      className="w-full px-4 py-2.5 text-sm text-left text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 transition"
+                    >
+                      Hapus
+                    </button>
+                  </div>
+                )}
               </div>
-            ))}
+            )})}
           </div>
         </section>
       )}

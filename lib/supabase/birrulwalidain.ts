@@ -27,10 +27,11 @@ export type ScheduleInput = Omit<Schedule, 'id' | 'created_at' | 'updated_at'>
 
 export type Activity = {
   id: string
-  schedule_id: string
+  schedule_id: string | null
   sub_activity: 'rujukan' | 'jadwal' | 'antrian' | 'prosedur'
   note: string
   activity_date: string | null
+  activity_time: string | null
   created_at: string
 }
 
