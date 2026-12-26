@@ -360,7 +360,13 @@ function SubActivities({ s }: { s: Schedule }) {
       />
       <SubItem
         label="Jadwal Kontrol"
-        status={s.jadwal_status === 'scheduled' ? 'scheduled' : 'pending'}
+        status={
+          s.jadwal_status === 'scheduled' && s.jadwal_date && isPast(toDate(s.jadwal_date)) && !isToday(toDate(s.jadwal_date))
+            ? 'warn'
+            : s.jadwal_status === 'scheduled'
+            ? 'scheduled'
+            : 'pending'
+        }
         primary={s.jadwal_status === 'scheduled' ? (fmtDate(s.jadwal_date) ?? '—') : 'Belum dijadwalkan'}
       />
       <SubItem
