@@ -25,7 +25,7 @@ const EMPTY_FORM: ScheduleInput = {
   antrian_status: 'unregistered',
   antrian_code: null,
   procedure_status: 'none',
-  procedure_name: 'Kontrol',
+  procedure_name: 'Kontrol Rutin',
   procedure_date: null,
 }
 
