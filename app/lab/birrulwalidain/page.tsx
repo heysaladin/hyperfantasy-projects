@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { format, isPast, isToday, differenceInCalendarDays } from 'date-fns'
 import { id as localeId } from 'date-fns/locale'
-import { Pencil, Trash2, X, Check, CalendarDays, Building2, User, ListChecks, Clock, Sparkles, ChevronLeft } from 'lucide-react'
+import { X, Check, CalendarDays, Building2, User, ListChecks, Clock, Sparkles, ChevronLeft } from 'lucide-react'
 import Link from 'next/link'
 import { createBirrulwalidainClient, type Schedule, type ScheduleInput } from '@/lib/supabase/birrulwalidain'
 import { cn } from '@/lib/utils'
@@ -127,20 +127,14 @@ export default function BirrulwalidainPage() {
               <ChecklistTab
                 schedules={upcoming}
                 onToggle={toggleDone}
-                onEdit={openEdit}
-                onDelete={handleDelete}
-                deletingId={deletingId}
               />
             )}
             {tab === 'next' && (
-              <NextTab next={nextUp} upcoming={upcoming} onEdit={openEdit} />
+              <NextTab next={nextUp} upcoming={upcoming} />
             )}
             {tab === 'history' && (
               <HistoryTab
                 schedules={history}
-                onEdit={openEdit}
-                onDelete={handleDelete}
-                deletingId={deletingId}
                 onToggle={toggleDone}
               />
             )}
@@ -287,15 +281,9 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 function ChecklistTab({
   schedules,
   onToggle,
-  onEdit,
-  onDelete,
-  deletingId,
 }: {
   schedules: Schedule[]
   onToggle: (s: Schedule) => void
-  onEdit: (s: Schedule) => void
-  onDelete: (id: string) => void
-  deletingId: string | null
 }) {
   if (schedules.length === 0) {
     return (
@@ -316,7 +304,7 @@ function ChecklistTab({
           <p className="text-[10px] font-semibold uppercase tracking-widest text-red-400 mb-2">Terlewat</p>
           <div className="space-y-2">
             {overdue.map(s => (
-              <ChecklistItem key={s.id} s={s} onToggle={onToggle} onEdit={onEdit} onDelete={onDelete} deleting={deletingId === s.id} />
+              <ChecklistItem key={s.id} s={s} onToggle={onToggle} />
             ))}
           </div>
         </section>
@@ -326,7 +314,7 @@ function ChecklistTab({
           <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-400 dark:text-white/30 mb-2">Akan Datang</p>
           <div className="space-y-2">
             {upcoming.map(s => (
-              <ChecklistItem key={s.id} s={s} onToggle={onToggle} onEdit={onEdit} onDelete={onDelete} deleting={deletingId === s.id} />
+              <ChecklistItem key={s.id} s={s} onToggle={onToggle} />
             ))}
           </div>
         </section>
@@ -338,15 +326,9 @@ function ChecklistTab({
 function ChecklistItem({
   s,
   onToggle,
-  onEdit,
-  onDelete,
-  deleting,
 }: {
   s: Schedule
   onToggle: (s: Schedule) => void
-  onEdit: (s: Schedule) => void
-  onDelete: (id: string) => void
-  deleting: boolean
 }) {
   const d = dateObj(s)
   const overdue = isPast(d) && !isToday(d)
@@ -384,19 +366,11 @@ function ChecklistItem({
         </div>
         {s.notes && <p className="text-xs text-slate-400 dark:text-white/30 mt-0.5 italic truncate">"{s.notes}"</p>}
       </div>
-      <div className="flex items-center gap-0.5 flex-shrink-0">
-        <button onClick={() => onEdit(s)} className="p-2 text-slate-300 dark:text-white/20 active:text-slate-600 dark:active:text-white">
-          <Pencil size={13} />
-        </button>
-        <button onClick={() => onDelete(s.id)} disabled={deleting} className="p-2 text-slate-300 dark:text-white/20 active:text-red-500 disabled:opacity-40">
-          <Trash2 size={13} />
-        </button>
-      </div>
     </div>
   )
 }
 
-function NextTab({ next, upcoming, onEdit }: { next: Schedule | null; upcoming: Schedule[]; onEdit: (s: Schedule) => void }) {
+function NextTab({ next, upcoming }: { next: Schedule | null; upcoming: Schedule[] }) {
   if (!next) {
     return (
       <div className="flex flex-col items-center justify-center h-48 gap-2">
@@ -420,17 +394,12 @@ function NextTab({ next, upcoming, onEdit }: { next: Schedule | null; upcoming: 
           : isOverdue ? 'bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/50'
           : 'bg-slate-50 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10'
       )}>
-        <div className="flex items-start justify-between mb-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-slate-400 dark:text-white/30 mb-1">
-              {isNow ? '— Hari Ini —' : isOverdue ? '— Terlewat —' : '— Berikutnya —'}
-            </p>
-            <p className="text-2xl font-bold leading-tight">{next.doctor_name}</p>
-            {next.specialty && <p className="text-sm text-slate-500 dark:text-white/40">{next.specialty}</p>}
-          </div>
-          <button onClick={() => onEdit(next)} className="p-2 text-slate-300 dark:text-white/20 active:text-slate-600 dark:active:text-white mt-0.5">
-            <Pencil size={14} />
-          </button>
+        <div className="mb-3">
+          <p className="text-xs font-semibold uppercase tracking-widest text-slate-400 dark:text-white/30 mb-1">
+            {isNow ? '— Hari Ini —' : isOverdue ? '— Terlewat —' : '— Berikutnya —'}
+          </p>
+          <p className="text-2xl font-bold leading-tight">{next.doctor_name}</p>
+          {next.specialty && <p className="text-sm text-slate-500 dark:text-white/40">{next.specialty}</p>}
         </div>
 
         <div className="space-y-1.5">
@@ -501,15 +470,9 @@ function NextTab({ next, upcoming, onEdit }: { next: Schedule | null; upcoming: 
 
 function HistoryTab({
   schedules,
-  onEdit,
-  onDelete,
-  deletingId,
   onToggle,
 }: {
   schedules: Schedule[]
-  onEdit: (s: Schedule) => void
-  onDelete: (id: string) => void
-  deletingId: string | null
   onToggle: (s: Schedule) => void
 }) {
   if (schedules.length === 0) {
@@ -555,14 +518,6 @@ function HistoryTab({
                 </span>
                 {!isDone && <span className="text-xs text-slate-400 dark:text-white/30">· Batal</span>}
               </div>
-            </div>
-            <div className="flex items-center gap-0.5 flex-shrink-0">
-              <button onClick={() => onEdit(s)} className="p-2 text-slate-300 dark:text-white/20 active:text-slate-600 dark:active:text-white">
-                <Pencil size={13} />
-              </button>
-              <button onClick={() => onDelete(s.id)} disabled={deletingId === s.id} className="p-2 text-slate-300 dark:text-white/20 active:text-red-500 disabled:opacity-40">
-                <Trash2 size={13} />
-              </button>
             </div>
           </div>
         )
