@@ -149,17 +149,9 @@ export default function BirrulwalidainPage() {
           <ChevronLeft size={12} />
           /lab
         </Link>
-        <div className="flex items-center justify-between">
-          <div className="flex items-baseline gap-2">
-            <h1 className="text-lg font-bold">Birrulwalidain</h1>
-            <span className="text-xs text-slate-400 dark:text-white/30">jadwal kontrol dokter</span>
-          </div>
-          <button
-            onClick={() => { setActivityForm({ schedule_id: upcoming[0]?.id ?? '', sub_activity: 'rujukan', note: '', activity_date: '' }); setShowActivityForm(true) }}
-            className="w-8 h-8 rounded-full bg-slate-900 dark:bg-white text-white dark:text-black flex items-center justify-center active:scale-90 transition"
-          >
-            <Plus size={15} strokeWidth={2.5} />
-          </button>
+        <div className="flex items-baseline gap-2">
+          <h1 className="text-lg font-bold">Birrulwalidain</h1>
+          <span className="text-xs text-slate-400 dark:text-white/30">jadwal kontrol dokter</span>
         </div>
       </div>
 
@@ -203,6 +195,14 @@ export default function BirrulwalidainPage() {
           </button>
         ))}
       </div>
+
+      {/* FAB */}
+      <button
+        onClick={() => { setActivityForm({ schedule_id: upcoming[0]?.id ?? '', sub_activity: 'rujukan', note: '', activity_date: '' }); setShowActivityForm(true) }}
+        className="fixed bottom-20 right-4 z-40 w-10 h-10 rounded-full bg-slate-900 dark:bg-white text-white dark:text-black shadow-lg flex items-center justify-center active:scale-90 transition"
+      >
+        <Plus size={16} strokeWidth={2.5} />
+      </button>
 
       {/* Activity Modal */}
       {showActivityForm && (
