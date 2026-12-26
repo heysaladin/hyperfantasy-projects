@@ -1,5 +1,7 @@
 'use client'
 
+export const dynamic = 'force-dynamic'
+
 import { useEffect, useState } from 'react'
 import { format, isPast, isToday, differenceInCalendarDays } from 'date-fns'
 import { id as localeId } from 'date-fns/locale'
