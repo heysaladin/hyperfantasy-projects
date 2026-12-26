@@ -54,7 +54,7 @@ const SOCIAL = [
   },
 ]
 
-const EXCLUDED = ['/projects', '/admin', '/login']
+const EXCLUDED = ['/projects', '/admin', '/login', '/lab/birrulwalidain']
 
 /* ── Icons ─────────────────────────────────────────────────────── */
 function IconUpArrow({ size = 20 }: { size?: number }) {
