@@ -40,3 +40,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# birrulwalidain next.js version (replaced by lite)
+/app/lab/birrulwalidain/
+

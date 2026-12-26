@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Birrulwalidain</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script>tailwind.config = { darkMode: 'media' }</script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    ::-webkit-scrollbar { display: none; }
+    * { -ms-overflow-style: none; scrollbar-width: none; }
+    .pb-safe { padding-bottom: max(1.5rem, env(safe-area-inset-bottom, 0px)); }
+    .nav-btn { color: #94a3b8; transition: color 0.15s; }
+    .nav-btn.active { color: #0f172a; }
+    @media (prefers-color-scheme: dark) {
+      .nav-btn { color: rgba(255,255,255,0.3); }
+      .nav-btn.active { color: white; }
+    }
+    .modal-hidden { display: none !important; }
+  </style>
+</head>
+<body class="bg-white dark:bg-black text-slate-900 dark:text-white">
+
+<div class="flex flex-col bg-white dark:bg-black text-slate-900 dark:text-white" style="min-height:100dvh">
+
+  <!-- Header -->
+  <div class="sticky top-0 z-20 pt-5 px-4 pb-4 border-b border-slate-100 dark:border-white/10 bg-white dark:bg-black">
+    <a href="/lab" class="inline-flex items-center gap-1 text-xs text-slate-400 dark:text-white/30 hover:text-slate-600 dark:hover:text-white/60 transition mb-2">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+      /lab
+    </a>
+    <div class="flex items-center justify-between">
+      <div class="flex items-baseline gap-2">
+        <h1 class="text-lg font-bold">Birrulwalidain</h1>
+        <span class="text-xs text-slate-400 dark:text-white/30">jadwal kontrol dokter</span>
+      </div>
+      <button onclick="openActivityModal()" class="w-8 h-8 rounded-full bg-slate-900 dark:bg-white text-white dark:text-black flex items-center justify-center active:scale-90 transition text-base leading-none select-none">+</button>
+    </div>
+  </div>
+
+  <!-- Content -->
+  <div id="content" class="flex-1 overflow-y-auto pb-24" onclick="closeActivityMenu()">
+    <div id="loading-state" class="flex items-center justify-center h-40 text-sm text-slate-400 dark:text-white/20">Memuat…</div>
+    <div id="tab-checklist" class="hidden"></div>
+    <div id="tab-next" class="hidden"></div>
+    <div id="tab-history" class="hidden"></div>
+  </div>
+
+  <!-- Bottom Nav -->
+  <div class="fixed bottom-0 left-0 right-0 bg-white/90 dark:bg-black/90 backdrop-blur-md border-t border-slate-100 dark:border-white/10 flex pb-safe">
+    <button id="nav-checklist" onclick="setTab('checklist')" class="nav-btn active flex-1 flex flex-col items-center gap-1 py-3 relative">
+      <div class="relative">
+        <svg id="icon-checklist" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>
+        <span id="overdue-badge" class="hidden absolute -top-1 -right-1.5 w-3.5 h-3.5 rounded-full bg-red-500 text-white text-[9px] font-bold flex items-center justify-center leading-none"></span>
+      </div>
+      <span class="text-[10px] font-medium leading-none">Checklist</span>
+    </button>
+    <button id="nav-next" onclick="setTab('next')" class="nav-btn flex-1 flex flex-col items-center gap-1 py-3">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+      <span class="text-[10px] font-medium leading-none">What's Next?</span>
+    </button>
+    <button id="nav-history" onclick="setTab('history')" class="nav-btn flex-1 flex flex-col items-center gap-1 py-3">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <span class="text-[10px] font-medium leading-none">History</span>
+    </button>
+  </div>
+
+</div>
+
+<!-- Activity Modal -->
+<div id="activity-modal" class="modal-hidden fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-sm">
+  <div class="w-full bg-white dark:bg-zinc-900 rounded-t-2xl shadow-xl p-5 pb-8" onclick="event.stopPropagation()">
+    <div class="flex items-center justify-between mb-4">
+      <h2 id="activity-modal-title" class="font-semibold">Tambah Aktivitas</h2>
+      <button onclick="closeActivityModal()" class="p-1.5 text-slate-400 dark:text-white/30">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div class="space-y-3">
+      <div>
+        <label class="text-xs text-slate-500 dark:text-white/40 mb-1 block">Jadwal</label>
+        <select id="af-schedule" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-zinc-900 text-sm outline-none transition"></select>
+      </div>
+      <div>
+        <label class="text-xs text-slate-500 dark:text-white/40 mb-1 block">Sub-activity</label>
+        <div id="af-sub-btns" class="grid grid-cols-4 gap-1.5"></div>
+      </div>
+      <div>
+        <label class="text-xs text-slate-500 dark:text-white/40 mb-1 block">Catatan *</label>
+        <textarea id="af-note" rows="3" placeholder="Deskripsi aktivitas…" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-white/10 bg-transparent text-sm outline-none transition resize-none"></textarea>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs text-slate-500 dark:text-white/40 mb-1 block">Tanggal</label>
+          <input type="date" id="af-date" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-white/10 bg-transparent text-sm outline-none transition">
+        </div>
+        <div>
+          <label class="text-xs text-slate-500 dark:text-white/40 mb-1 block">Waktu</label>
+          <input type="time" id="af-time" class="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-white/10 bg-transparent text-sm outline-none transition">
+        </div>
+      </div>
+    </div>
+    <div class="flex gap-2 mt-5">
+      <button onclick="closeActivityModal()" class="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 text-sm text-slate-500 dark:text-white/40">Batal</button>
+      <button id="btn-save-activity" onclick="saveActivity()" class="flex-1 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-black text-sm font-medium disabled:opacity-40">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Confirm -->
+<div id="delete-modal" class="modal-hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm px-6">
+  <div class="w-full max-w-sm bg-white dark:bg-zinc-900 rounded-2xl shadow-xl p-5" onclick="event.stopPropagation()">
+    <h2 class="font-semibold text-sm mb-1">Hapus aktivitas?</h2>
+    <p class="text-xs text-slate-400 dark:text-white/30 mb-5">Aktivitas ini akan dihapus permanen dan tidak bisa dikembalikan.</p>
+    <div class="flex gap-2">
+      <button onclick="closeDeleteModal()" class="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 text-sm text-slate-500 dark:text-white/40">Batal</button>
+      <button id="btn-confirm-delete" onclick="confirmDelete()" class="flex-1 py-2.5 rounded-xl bg-red-500 text-white text-sm font-medium disabled:opacity-40">Hapus</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Schedule Modal -->
+<div id="edit-modal" class="modal-hidden fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-sm">
+  <div class="w-full bg-white dark:bg-zinc-900 rounded-t-2xl shadow-xl p-5 pb-8 max-h-[90dvh] overflow-y-auto" onclick="event.stopPropagation()">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="font-semibold">Edit Jadwal</h2>
+      <button onclick="closeEditModal()" class="p-1.5 text-slate-400 dark:text-white/30">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div id="edit-form-fields" class="space-y-3"></div>
+    <div class="flex gap-2 mt-5">
+      <button onclick="closeEditModal()" class="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 text-sm text-slate-500 dark:text-white/40">Batal</button>
+      <button onclick="saveSchedule()" id="btn-save-schedule" class="flex-1 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-black text-sm font-medium disabled:opacity-40">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Config ────────────────────────────────────────────────────────────────────
+const SUPABASE_URL = 'https://vnqyzthjviyljhplvzay.supabase.co'
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZucXl6dGhqdml5bGpocGx2emF5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQzNTU4MzEsImV4cCI6MjA4OTkzMTgzMX0.hu9HWGs-I4P2EmlMGp-2fffWUfHx9n9SZj1bsQnE7Y8'
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+
+// ── State ─────────────────────────────────────────────────────────────────────
+let schedules = [], activities = [], loading = true
+let currentTab = 'checklist', activityMenuId = null
+let editingActivityId = null, deleteActivityId = null, editingScheduleId = null
+let af = { schedule_id: '', sub_activity: 'rujukan', note: '', activity_date: '', activity_time: '' }
+let ef = {}
+
+// ── Date utils ────────────────────────────────────────────────────────────────
+const MS  = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Ags','Sep','Okt','Nov','Des']
+const ML  = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember']
+const DL  = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu']
+
+function toDate(s) { return new Date(s + 'T00:00:00') }
+function fmtDate(s) {
+  if (!s) return null
+  const d = toDate(s)
+  return `${d.getDate()} ${MS[d.getMonth()]} ${d.getFullYear()}`
+}
+function fmtDateFull(s) {
+  if (!s) return null
+  const d = toDate(s)
+  return `${DL[d.getDay()]}, ${d.getDate()} ${ML[d.getMonth()]} ${d.getFullYear()}`
+}
+function isPast(d) { const t = new Date(); t.setHours(0,0,0,0); return d < t }
+function isToday(d) { const t = new Date(); t.setHours(0,0,0,0); const n = new Date(t); n.setDate(n.getDate()+1); return d >= t && d < n }
+function diffDays(d) { const t = new Date(); t.setHours(0,0,0,0); return Math.round((d - t) / 86400000) }
+
+// ── Fetch ─────────────────────────────────────────────────────────────────────
+async function fetchData() {
+  loading = true; render()
+  const [{ data: s }, { data: a }] = await Promise.all([
+    sb.from('schedules').select('*').order('scheduled_date', { ascending: true }),
+    sb.from('activities').select('*').order('created_at', { ascending: false }),
+  ])
+  schedules = s ?? []; activities = a ?? []
+  loading = false; render()
+}
+
+// ── Tab ───────────────────────────────────────────────────────────────────────
+function setTab(tab) { currentTab = tab; activityMenuId = null; render() }
+function closeActivityMenu() { if (activityMenuId) { activityMenuId = null; render() } }
+
+// ── Render ────────────────────────────────────────────────────────────────────
+function render() {
+  const upcoming = schedules.filter(s => s.status === 'upcoming')
+  const history  = schedules.filter(s => s.status !== 'upcoming').slice().reverse()
+  const overdueCount = upcoming.filter(s => { const d = toDate(s.scheduled_date); return isPast(d) && !isToday(d) }).length
+
+  document.getElementById('loading-state').classList.toggle('hidden', !loading)
+  ;['checklist','next','history'].forEach(t => {
+    document.getElementById(`tab-${t}`).classList.toggle('hidden', loading || currentTab !== t)
+  })
+
+  // Nav active state
+  ;['checklist','next','history'].forEach(t => {
+    const btn = document.getElementById(`nav-${t}`)
+    btn.classList.toggle('active', t === currentTab)
+    btn.querySelectorAll('svg').forEach(svg => svg.setAttribute('stroke-width', t === currentTab ? '2' : '1.5'))
+  })
+
+  // Overdue badge
+  const badge = document.getElementById('overdue-badge')
+  badge.classList.toggle('hidden', overdueCount === 0)
+  if (overdueCount > 0) badge.textContent = overdueCount
+
+  if (loading) return
+  if (currentTab === 'checklist') renderChecklist(upcoming)
+  if (currentTab === 'next')      renderNext(upcoming)
+  if (currentTab === 'history')   renderHistory(history)
+}
+
+// ── Sub-activities block ──────────────────────────────────────────────────────
+function subActivitiesHTML(s) {
+  const dot = { active:'bg-emerald-500', scheduled:'bg-blue-500', pending:'bg-slate-300 dark:bg-white/20', warn:'bg-red-500', none:'bg-slate-200 dark:bg-white/10' }
+  const txt = { active:'text-emerald-700 dark:text-emerald-400', scheduled:'text-blue-700 dark:text-blue-400', pending:'text-slate-400 dark:text-white/30', warn:'text-red-600 dark:text-red-400', none:'text-slate-300 dark:text-white/20' }
+
+  const jadwalStatus = (() => {
+    if (s.jadwal_status === 'scheduled' && s.jadwal_date && isPast(toDate(s.jadwal_date)) && !isToday(toDate(s.jadwal_date))) return 'warn'
+    return s.jadwal_status === 'scheduled' ? 'scheduled' : 'pending'
+  })()
+
+  const items = [
+    { label:'Rujukan',         status: s.rujukan_status === 'aktif' ? 'active' : 'warn',  primary: s.rujukan_status === 'aktif' ? 'Aktif' : 'Expired', secondary: s.rujukan_expires_at ? `s/d ${fmtDate(s.rujukan_expires_at)}` : null },
+    { label:'Jadwal Kontrol',  status: jadwalStatus, primary: s.jadwal_status === 'scheduled' ? (fmtDate(s.jadwal_date) ?? '—') : 'Belum dijadwalkan' },
+    { label:'Antrian',         status: s.antrian_status === 'registered' ? 'active' : 'pending', primary: s.antrian_status === 'registered' ? `Code: ${s.antrian_code}` : 'Belum daftar' },
+    { label:'Prosedur',        status: s.procedure_status === 'scheduled' ? 'scheduled' : s.procedure_status === 'unscheduled' ? 'pending' : 'none', primary: s.procedure_name || 'Kontrol Rutin', secondary: s.procedure_status === 'scheduled' ? fmtDate(s.procedure_date) : null },
+  ]
+
+  return `<div class="grid grid-cols-2 gap-1.5 mt-3">${items.map(item => `
+    <div class="bg-slate-50 dark:bg-white/[0.03] rounded-lg p-2.5">
+      <p class="text-[9px] font-semibold uppercase tracking-widest text-slate-400 dark:text-white/25 mb-1.5">${item.label}</p>
+      <div class="flex items-center gap-1.5">
+        <span class="w-1.5 h-1.5 rounded-full flex-shrink-0 ${dot[item.status]}"></span>
+        <span class="text-[11px] font-medium leading-tight ${txt[item.status]}">${item.primary}</span>
+      </div>
+      ${item.secondary ? `<p class="text-[10px] text-slate-400 dark:text-white/25 mt-0.5 ml-3 leading-tight">${item.secondary}</p>` : ''}
+    </div>`).join('')}</div>`
+}
+
+// ── Schedule card ─────────────────────────────────────────────────────────────
+const ICON_USER = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M6 20v-2a6 6 0 0 1 12 0v2"/></svg>`
+const ICON_CAL  = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`
+const ICON_BLD  = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>`
+
+function scheduleCardHTML(s) {
+  const d = toDate(s.scheduled_date)
+  const overdue = isPast(d) && !isToday(d)
+  const today   = isToday(d)
+  return `
+    <div class="p-3.5 rounded-xl border border-slate-100 dark:border-white/10 bg-white dark:bg-white/[0.02] transition cursor-pointer" onclick="openEditModal('${s.id}')">
+      <div class="flex items-start gap-3">
+        <button onclick="event.stopPropagation(); toggleDone('${s.id}')" class="mt-0.5 flex-shrink-0 w-5 h-5 rounded-full border-2 flex items-center justify-center transition active:scale-90 ${overdue ? 'border-red-400' : 'border-slate-300 dark:border-white/20'}"></button>
+        <div class="flex-1 min-w-0">
+          <p class="text-sm font-semibold leading-tight">${s.doctor_name}${s.specialty ? ` · ${s.specialty}` : ''}</p>
+          <div class="flex items-center gap-2 mt-0.5 flex-wrap">
+            <span class="flex items-center gap-1 text-xs text-slate-400 dark:text-white/30">${ICON_USER}${s.patient_name}</span>
+            <span class="flex items-center gap-1 text-xs ${overdue ? 'text-red-500 font-medium' : 'text-slate-400 dark:text-white/30'}">${ICON_CAL}${fmtDate(s.scheduled_date)}${today ? ' · Hari ini' : ''}${overdue ? ' · Terlewat' : ''}</span>
+            ${s.hospital ? `<span class="flex items-center gap-1 text-xs text-slate-400 dark:text-white/30 truncate">${ICON_BLD}${s.hospital}</span>` : ''}
+          </div>
+        </div>
+      </div>
+      ${subActivitiesHTML(s)}
+    </div>`
+}
+
+// ── Checklist ─────────────────────────────────────────────────────────────────
+function renderChecklist(upcoming) {
+  const el = document.getElementById('tab-checklist')
+  if (!upcoming.length) {
+    el.innerHTML = `<div class="flex flex-col items-center justify-center h-48 gap-2 text-green-400">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+      <p class="text-sm text-slate-400 dark:text-white/30">Semua jadwal sudah selesai</p>
+    </div>`
+    return
+  }
+  const overdue = upcoming.filter(s => { const d=toDate(s.scheduled_date); return isPast(d)&&!isToday(d) })
+  const future  = upcoming.filter(s => { const d=toDate(s.scheduled_date); return !isPast(d)||isToday(d) })
+  el.innerHTML = `<div class="px-4 pt-4 space-y-5">
+    ${overdue.length ? `<section><p class="text-[10px] font-semibold uppercase tracking-widest text-red-400 mb-2">Terlewat</p><div class="space-y-3">${overdue.map(scheduleCardHTML).join('')}</div></section>` : ''}
+    ${future.length  ? `<section><p class="text-[10px] font-semibold uppercase tracking-widest text-slate-400 dark:text-white/30 mb-2">Akan Datang</p><div class="space-y-3">${future.map(scheduleCardHTML).join('')}</div></section>` : ''}
+  </div>`
+}
+
+// ── Next ──────────────────────────────────────────────────────────────────────
+function renderNext(upcoming) {
+  const el = document.getElementById('tab-next')
+  if (!upcoming.length) {
+    el.innerHTML = `<div class="flex flex-col items-center justify-center h-48 gap-2">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="text-slate-200 dark:text-white/10"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+      <p class="text-sm text-slate-400 dark:text-white/30">Tidak ada jadwal mendatang</p>
+    </div>`
+    return
+  }
+  const next = upcoming[0]
+  const d  = toDate(next.scheduled_date)
+  const dl = diffDays(d)
+  const isOverdue = dl < 0
+  const isNow     = isToday(d)
+
+  const heroBg       = isNow ? 'bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800/50' : isOverdue ? 'bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-800/50' : 'bg-slate-50 dark:bg-white/[0.04] border-slate-200 dark:border-white/10'
+  const countdownBg  = isNow ? 'bg-amber-100 dark:bg-amber-900/40' : isOverdue ? 'bg-red-100 dark:bg-red-900/40' : 'bg-white dark:bg-white/5'
+  const countdownTxt = isNow ? 'text-amber-700 dark:text-amber-300' : isOverdue ? 'text-red-600 dark:text-red-400' : 'text-slate-700 dark:text-white/80'
+  const countdownLbl = isNow ? 'Hari ini' : isOverdue ? `${Math.abs(dl)} hari lalu` : `${dl} hari lagi`
+  const heroLabel    = isNow ? '— Hari Ini —' : isOverdue ? '— Terlewat —' : '— Berikutnya —'
+
+  const ICON_CAL13  = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="flex-shrink-0 text-slate-400 dark:text-white/30"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`
+  const ICON_BLD13  = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="flex-shrink-0"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>`
+  const ICON_USR13  = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="flex-shrink-0"><circle cx="12" cy="8" r="4"/><path d="M6 20v-2a6 6 0 0 1 12 0v2"/></svg>`
+
+  const rest = upcoming.slice(1, 4)
+  el.innerHTML = `<div class="px-4 pt-5 space-y-4">
+    <div class="rounded-2xl p-5 cursor-pointer active:opacity-80 transition border ${heroBg}" onclick="openEditModal('${next.id}')">
+      <p class="text-[10px] font-semibold uppercase tracking-widest text-slate-400 dark:text-white/30 mb-1">${heroLabel}</p>
+      <p class="text-2xl font-bold leading-tight">${next.doctor_name}</p>
+      ${next.specialty ? `<p class="text-sm text-slate-500 dark:text-white/40 mb-3">${next.specialty}</p>` : ''}
+      <div class="space-y-1 mt-2">
+        <div class="flex items-center gap-2 text-sm">${ICON_CAL13}<span class="font-medium">${fmtDateFull(next.scheduled_date)}</span></div>
+        ${next.hospital ? `<div class="flex items-center gap-2 text-sm text-slate-500 dark:text-white/40">${ICON_BLD13}<span>${next.hospital}</span></div>` : ''}
+        <div class="flex items-center gap-2 text-sm text-slate-500 dark:text-white/40">${ICON_USR13}<span>${next.patient_name}</span></div>
+      </div>
+      <div class="mt-4 rounded-xl px-4 py-2.5 text-center ${countdownBg}">
+        <p class="text-xl font-bold ${countdownTxt}">${countdownLbl}</p>
+      </div>
+      ${subActivitiesHTML(next)}
+      ${next.notes ? `<p class="mt-3 text-xs text-slate-400 dark:text-white/30 italic">"${next.notes}"</p>` : ''}
+    </div>
+    ${rest.length ? `<div>
+      <p class="text-[10px] font-semibold uppercase tracking-widest text-slate-400 dark:text-white/30 mb-2">Setelah ini</p>
+      <div class="space-y-2">${rest.map(s => {
+        const sd = toDate(s.scheduled_date); const dl2 = diffDays(sd)
+        return `<div class="flex items-center gap-3 px-3 py-2.5 rounded-xl border border-slate-100 dark:border-white/10">
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-medium truncate">${s.doctor_name}${s.specialty?` · ${s.specialty}`:''}</p>
+            <p class="text-xs text-slate-400 dark:text-white/30">${s.patient_name} · ${fmtDate(s.scheduled_date)}</p>
+          </div>
+          <span class="text-xs text-slate-400 dark:text-white/30 flex-shrink-0">${dl2===0?'Hari ini':dl2<0?`${Math.abs(dl2)}h lalu`:`${dl2}h lagi`}</span>
+        </div>`}).join('')}</div>
+    </div>` : ''}
+  </div>`
+}
+
+// ── History ───────────────────────────────────────────────────────────────────
+const SA_COLOR = { rujukan:'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400', jadwal:'bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-400', antrian:'bg-violet-100 text-violet-700 dark:bg-violet-950/40 dark:text-violet-400', prosedur:'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400' }
+const SA_NAME  = { rujukan:'Rujukan', jadwal:'Jadwal', antrian:'Antrian', prosedur:'Prosedur' }
+const ICON_3DOT = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>`
+const ICON_CAL9 = `<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`
+
+function renderHistory(doneSchedules) {
+  const el = document.getElementById('tab-history')
+  if (!doneSchedules.length && !activities.length) {
+    el.innerHTML = `<div class="flex flex-col items-center justify-center h-48 gap-2">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="text-slate-200 dark:text-white/10"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <p class="text-sm text-slate-400 dark:text-white/30">Belum ada riwayat</p>
+    </div>`
+    return
+  }
+
+  const actItems = activities.map(a => {
+    const linked  = a.schedule_id ? schedules.find(s => s.id === a.schedule_id) : null
+    const isOpen  = activityMenuId === a.id
+    const datePart = [a.activity_date ? fmtDate(a.activity_date) : null, a.activity_time ? (a.activity_time+'').slice(0,5) : null].filter(Boolean).join(' · ')
+    return `
+      <div class="relative flex items-start gap-2 p-3 rounded-xl border border-slate-100 dark:border-white/10">
+        <span class="mt-0.5 text-[9px] font-semibold px-1.5 py-0.5 rounded flex-shrink-0 ${SA_COLOR[a.sub_activity]||''}">${SA_NAME[a.sub_activity]||a.sub_activity}</span>
+        <div class="flex-1 min-w-0">
+          <p class="text-xs text-slate-600 dark:text-white/60 leading-snug">${a.note}</p>
+          ${datePart ? `<p class="text-[10px] text-slate-400 dark:text-white/25 mt-0.5">${datePart}</p>` : ''}
+          ${linked ? `<div class="mt-2 flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-white/[0.03] border border-slate-100 dark:border-white/[0.06]">
+            <span class="text-slate-400 dark:text-white/25 flex-shrink-0">${ICON_CAL9}</span>
+            <span class="text-[10px] text-slate-500 dark:text-white/35 truncate">${linked.patient_name} · ${linked.doctor_name}${linked.specialty ? ` · ${linked.specialty}` : ''}</span>
+          </div>` : ''}
+        </div>
+        <button onclick="event.stopPropagation(); toggleActivityMenu('${a.id}')" class="p-1 -mr-0.5 text-slate-300 dark:text-white/20 hover:text-slate-500 dark:hover:text-white/40 flex-shrink-0 transition">${ICON_3DOT}</button>
+        ${isOpen ? `<div onclick="event.stopPropagation()" class="absolute right-2 top-9 z-20 bg-white dark:bg-zinc-800 border border-slate-100 dark:border-white/10 rounded-xl shadow-lg overflow-hidden min-w-[110px]">
+          <button onclick="openEditActivityModal('${a.id}')" class="w-full px-4 py-2.5 text-sm text-left hover:bg-slate-50 dark:hover:bg-white/5 transition">Edit</button>
+          <button onclick="openDeleteModal('${a.id}')" class="w-full px-4 py-2.5 text-sm text-left text-red-500 hover:bg-red-50 dark:hover:bg-red-950/20 transition">Hapus</button>
+        </div>` : ''}
+      </div>`
+  }).join('')
+
+  el.innerHTML = `<div class="px-4 pt-4 space-y-5">
+    ${doneSchedules.map(s => {
+      const isDone = s.status === 'done'
+      return `<div class="flex items-center gap-3 p-3 rounded-xl border transition ${isDone ? 'border-slate-100 dark:border-white/10' : 'border-slate-100 dark:border-white/5 opacity-50'}">
+        <button onclick="toggleDone('${s.id}')" class="flex-shrink-0 w-6 h-6 rounded-full border-2 flex items-center justify-center transition active:scale-90 ${isDone ? 'bg-green-500 border-green-500 text-white' : 'border-slate-300 dark:border-white/20'}">
+          ${isDone ? `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>` : ''}
+        </button>
+        <div class="flex-1 min-w-0">
+          <p class="text-sm font-medium truncate${!isDone?' line-through':''}">${s.doctor_name}${s.specialty?` · ${s.specialty}`:''}</p>
+          <p class="text-xs text-slate-400 dark:text-white/30">${s.patient_name} · ${fmtDate(s.scheduled_date)}${!isDone?' · Batal':''}</p>
+        </div>
+      </div>`}).join('')}
+    ${activities.length ? `<section>
+      <p class="text-[10px] font-semibold uppercase tracking-widest text-slate-400 dark:text-white/30 mb-2">Aktivitas</p>
+      <div class="space-y-2">${actItems}</div>
+    </section>` : ''}
+  </div>`
+}
+
+// ── Toggle done ───────────────────────────────────────────────────────────────
+async function toggleDone(id) {
+  const s = schedules.find(x => x.id === id); if (!s) return
+  await sb.from('schedules').update({ status: s.status === 'upcoming' ? 'done' : 'upcoming' }).eq('id', id)
+  await fetchData()
+}
+
+// ── Activity menu ─────────────────────────────────────────────────────────────
+function toggleActivityMenu(id) { activityMenuId = activityMenuId === id ? null : id; render() }
+
+// ── Activity modal ────────────────────────────────────────────────────────────
+function openActivityModal(scheduleId) {
+  editingActivityId = null
+  const upcoming = schedules.filter(s => s.status === 'upcoming')
+  af = { schedule_id: scheduleId || upcoming[0]?.id || '', sub_activity: 'rujukan', note: '', activity_date: '', activity_time: '' }
+  document.getElementById('activity-modal-title').textContent = 'Tambah Aktivitas'
+  populateActivityModal()
+  document.getElementById('activity-modal').classList.remove('modal-hidden')
+}
+
+function openEditActivityModal(activityId) {
+  activityMenuId = null
+  const a = activities.find(x => x.id === activityId); if (!a) return
+  editingActivityId = activityId
+  af = { schedule_id: a.schedule_id ?? 'lain-lain', sub_activity: a.sub_activity, note: a.note, activity_date: a.activity_date ?? '', activity_time: (a.activity_time ?? '').slice(0,5) }
+  document.getElementById('activity-modal-title').textContent = 'Edit Aktivitas'
+  populateActivityModal()
+  document.getElementById('activity-modal').classList.remove('modal-hidden')
+}
+
+function populateActivityModal() {
+  const upcoming = schedules.filter(s => s.status === 'upcoming')
+  const sel = document.getElementById('af-schedule')
+  sel.innerHTML = `<option value="">Pilih jadwal…</option>` +
+    upcoming.map(s => `<option value="${s.id}"${af.schedule_id===s.id?' selected':''}>${s.patient_name} · ${s.doctor_name}</option>`).join('') +
+    `<option value="lain-lain"${af.schedule_id==='lain-lain'?' selected':''}>Lain-lain</option>`
+  sel.onchange = e => { af.schedule_id = e.target.value }
+
+  renderSubActivityBtns()
+
+  const noteEl = document.getElementById('af-note'); noteEl.value = af.note; noteEl.oninput = e => { af.note = e.target.value }
+  const dateEl = document.getElementById('af-date'); dateEl.value = af.activity_date; dateEl.onchange = e => { af.activity_date = e.target.value }
+  const timeEl = document.getElementById('af-time'); timeEl.value = af.activity_time; timeEl.onchange = e => { af.activity_time = e.target.value }
+}
+
+function renderSubActivityBtns() {
+  document.getElementById('af-sub-btns').innerHTML = ['rujukan','jadwal','antrian','prosedur'].map(sa =>
+    `<button onclick="selectSub('${sa}')" class="py-2 rounded-lg text-xs font-medium capitalize transition ${af.sub_activity===sa ? 'bg-slate-900 dark:bg-white text-white dark:text-black' : 'bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-white/40'}">${sa}</button>`
+  ).join('')
+}
+
+function selectSub(sa) { af.sub_activity = sa; renderSubActivityBtns() }
+
+function closeActivityModal() { document.getElementById('activity-modal').classList.add('modal-hidden'); editingActivityId = null }
+
+async function saveActivity() {
+  const note = document.getElementById('af-note').value.trim()
+  if (!note) return
+  const btn = document.getElementById('btn-save-activity')
+  btn.disabled = true; btn.textContent = 'Menyimpan…'
+  const payload = { schedule_id: (af.schedule_id==='lain-lain'||!af.schedule_id) ? null : af.schedule_id, sub_activity: af.sub_activity, note, activity_date: af.activity_date||null, activity_time: af.activity_time||null }
+  if (editingActivityId) {
+    const { error } = await sb.from('activities').update(payload).eq('id', editingActivityId)
+    if (error) console.error('update error:', error)
+  } else {
+    const { error } = await sb.from('activities').insert(payload)
+    if (error) console.error('insert error:', error)
+  }
+  btn.disabled = false; btn.textContent = 'Simpan'
+  closeActivityModal()
+  await fetchData()
+}
+
+// ── Delete modal ──────────────────────────────────────────────────────────────
+function openDeleteModal(id) { deleteActivityId = id; activityMenuId = null; document.getElementById('delete-modal').classList.remove('modal-hidden') }
+function closeDeleteModal() { deleteActivityId = null; document.getElementById('delete-modal').classList.add('modal-hidden') }
+
+async function confirmDelete() {
+  if (!deleteActivityId) return
+  const btn = document.getElementById('btn-confirm-delete')
+  btn.disabled = true; btn.textContent = 'Menghapus…'
+  await sb.from('activities').delete().eq('id', deleteActivityId)
+  btn.disabled = false; btn.textContent = 'Hapus'
+  closeDeleteModal(); await fetchData()
+}
+
+// ── Edit schedule modal ───────────────────────────────────────────────────────
+function openEditModal(id) {
+  const s = schedules.find(x => x.id === id); if (!s) return
+  editingScheduleId = id; ef = { ...s }
+  renderEditForm()
+  document.getElementById('edit-modal').classList.remove('modal-hidden')
+}
+function closeEditModal() { editingScheduleId = null; document.getElementById('edit-modal').classList.add('modal-hidden') }
+
+const iCls  = 'w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-white/10 bg-transparent text-sm outline-none transition'
+const iClsB = 'w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-zinc-900 text-sm outline-none transition'
+function fl(label, html) { return `<div><label class="text-xs text-slate-500 dark:text-white/40 mb-1 block">${label}</label>${html}</div>` }
+function sel(cls, val, opts, cb) { return `<select class="${cls}" onchange="${cb}=this.value">${opts.map(([v,l])=>`<option value="${v}"${ef[cb.split('.').pop()]===v?' selected':''}>${l}</option>`).join('')}</select>` }
+
+function renderEditForm() {
+  const s = ef
+  document.getElementById('edit-form-fields').innerHTML = `
+    <div class="grid grid-cols-2 gap-3">
+      ${fl('Pasien *', `<input class="${iCls}" value="${s.patient_name||''}" oninput="ef.patient_name=this.value" placeholder="Ayah / Ibu">`)}
+      ${fl('Tanggal *', `<input type="date" class="${iCls}" value="${s.scheduled_date||''}" onchange="ef.scheduled_date=this.value">`)}
+    </div>
+    ${fl('Nama Dokter *', `<input class="${iCls}" value="${s.doctor_name||''}" oninput="ef.doctor_name=this.value" placeholder="dr. …">`)}
+    <div class="grid grid-cols-2 gap-3">
+      ${fl('Spesialisasi', `<input class="${iCls}" value="${s.specialty||''}" oninput="ef.specialty=this.value" placeholder="Ortopedi…">`)}
+      ${fl('Status', `<select class="${iClsB}" onchange="ef.status=this.value"><option value="upcoming"${s.status==='upcoming'?' selected':''}>Akan datang</option><option value="done"${s.status==='done'?' selected':''}>Selesai</option><option value="cancelled"${s.status==='cancelled'?' selected':''}>Batal</option></select>`)}
+    </div>
+    ${fl('Rumah Sakit / Klinik', `<input class="${iCls}" value="${s.hospital||''}" oninput="ef.hospital=this.value" placeholder="RS …">`)}
+    <div class="border-t border-slate-100 dark:border-white/10 pt-3">
+      <p class="text-[10px] font-semibold uppercase tracking-widest text-slate-400 dark:text-white/30 mb-3">Sub-activity</p>
+      <div class="grid grid-cols-2 gap-3 mb-3">
+        ${fl('Rujukan', `<select class="${iClsB}" onchange="ef.rujukan_status=this.value"><option value="aktif"${s.rujukan_status==='aktif'?' selected':''}>Aktif</option><option value="expired"${s.rujukan_status==='expired'?' selected':''}>Expired</option></select>`)}
+        ${fl('Berlaku sampai', `<input type="date" class="${iCls}" value="${s.rujukan_expires_at||''}" onchange="ef.rujukan_expires_at=this.value||null">`)}
+      </div>
+      <div class="grid grid-cols-2 gap-3 mb-3">
+        ${fl('Jadwal Kontrol', `<select class="${iClsB}" onchange="ef.jadwal_status=this.value"><option value="unscheduled"${s.jadwal_status==='unscheduled'?' selected':''}>Belum dijadwalkan</option><option value="scheduled"${s.jadwal_status==='scheduled'?' selected':''}>Sudah dijadwalkan</option></select>`)}
+        ${fl('Tanggal Jadwal', `<input type="date" class="${iCls}" value="${s.jadwal_date||''}" onchange="ef.jadwal_date=this.value||null">`)}
+      </div>
+      <div class="grid grid-cols-2 gap-3 mb-3">
+        ${fl('Antrian', `<select class="${iClsB}" onchange="ef.antrian_status=this.value"><option value="unregistered"${s.antrian_status==='unregistered'?' selected':''}>Belum daftar</option><option value="registered"${s.antrian_status==='registered'?' selected':''}>Sudah daftar</option></select>`)}
+        ${fl('Kode Antrian', `<input class="${iCls}" value="${s.antrian_code||''}" oninput="ef.antrian_code=this.value||null" placeholder="32423">`)}
+      </div>
+      <div class="grid grid-cols-2 gap-3 mb-3">
+        ${fl('Prosedur', `<select class="${iClsB}" onchange="ef.procedure_status=this.value; renderEditForm()"><option value="none"${s.procedure_status==='none'?' selected':''}>Tidak ada</option><option value="unscheduled"${s.procedure_status==='unscheduled'?' selected':''}>Belum dijadwalkan</option><option value="scheduled"${s.procedure_status==='scheduled'?' selected':''}>Dijadwalkan</option></select>`)}
+        ${fl('Nama Prosedur', `<input class="${iCls}" value="${s.procedure_name||''}" oninput="ef.procedure_name=this.value" placeholder="Kontrol">`)}
+      </div>
+      ${s.procedure_status === 'scheduled' ? fl('Tanggal Prosedur', `<input type="date" class="${iCls}" value="${s.procedure_date||''}" onchange="ef.procedure_date=this.value||null">`) : ''}
+    </div>
+    ${fl('Catatan', `<textarea class="${iCls} resize-none" rows="2" oninput="ef.notes=this.value" placeholder="Bawa hasil lab, puasa, dll.">${s.notes||''}</textarea>`)}`
+}
+
+async function saveSchedule() {
+  if (!ef.patient_name || !ef.doctor_name || !ef.scheduled_date) return
+  const btn = document.getElementById('btn-save-schedule')
+  btn.disabled = true; btn.textContent = 'Menyimpan…'
+  const payload = { ...ef, specialty: ef.specialty||null, hospital: ef.hospital||null, notes: ef.notes||null, antrian_code: ef.antrian_code||null }
+  await sb.from('schedules').update(payload).eq('id', editingScheduleId)
+  btn.disabled = false; btn.textContent = 'Simpan'
+  closeEditModal(); await fetchData()
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+fetchData()
+</script>
+</body>
+</html>
