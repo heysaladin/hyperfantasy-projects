@@ -372,7 +372,7 @@ function SubActivities({ s }: { s: Schedule }) {
       <SubItem
         label="Antrian"
         status={s.antrian_status === 'registered' ? 'active' : 'pending'}
-        primary={s.antrian_status === 'registered' ? `No. ${s.antrian_code}` : 'Belum daftar'}
+        primary={s.antrian_status === 'registered' ? `Code: ${s.antrian_code}` : 'Belum daftar'}
       />
       <SubItem
         label="Prosedur"
