@@ -371,7 +371,7 @@ function SubActivities({ s }: { s: Schedule }) {
       <SubItem
         label="Prosedur"
         status={s.procedure_status === 'scheduled' ? 'scheduled' : s.procedure_status === 'unscheduled' ? 'pending' : 'none'}
-        primary={s.procedure_status === 'none' ? '—' : s.procedure_name}
+        primary={s.procedure_name || 'Kontrol Rutin'}
         secondary={s.procedure_status === 'scheduled' ? fmtDate(s.procedure_date) : null}
       />
     </div>
