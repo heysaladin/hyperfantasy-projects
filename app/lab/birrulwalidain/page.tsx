@@ -3,9 +3,9 @@
 import { useEffect, useState } from 'react'
 import { format, isPast, isToday, differenceInCalendarDays } from 'date-fns'
 import { id as localeId } from 'date-fns/locale'
-import { X, Check, CalendarDays, Building2, User, ListChecks, Clock, Sparkles, ChevronLeft } from 'lucide-react'
+import { X, Check, CalendarDays, Building2, User, ListChecks, Clock, Sparkles, ChevronLeft, Plus } from 'lucide-react'
 import Link from 'next/link'
-import { createBirrulwalidainClient, type Schedule, type ScheduleInput } from '@/lib/supabase/birrulwalidain'
+import { createBirrulwalidainClient, type Schedule, type ScheduleInput, type Activity } from '@/lib/supabase/birrulwalidain'
 import { cn } from '@/lib/utils'
 
 const supabase = createBirrulwalidainClient()
@@ -42,20 +42,25 @@ function fmtDate(dateStr: string | null, fmt = 'd MMM yyyy') {
 
 export default function BirrulwalidainPage() {
   const [schedules, setSchedules] = useState<Schedule[]>([])
+  const [activities, setActivities] = useState<Activity[]>([])
   const [loading, setLoading] = useState(true)
   const [tab, setTab] = useState<Tab>('checklist')
   const [showForm, setShowForm] = useState(false)
   const [form, setForm] = useState<ScheduleInput>(EMPTY_FORM)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [showActivityForm, setShowActivityForm] = useState(false)
+  const [activityForm, setActivityForm] = useState({ schedule_id: '', sub_activity: 'rujukan' as Activity['sub_activity'], note: '', activity_date: '' })
+  const [savingActivity, setSavingActivity] = useState(false)
 
   async function fetchSchedules() {
     setLoading(true)
-    const { data } = await supabase
-      .from('schedules')
-      .select('*')
-      .order('scheduled_date', { ascending: true })
-    setSchedules(data ?? [])
+    const [{ data: sched }, { data: acts }] = await Promise.all([
+      supabase.from('schedules').select('*').order('scheduled_date', { ascending: true }),
+      supabase.from('activities').select('*').order('created_at', { ascending: false }),
+    ])
+    setSchedules(sched ?? [])
+    setActivities(acts ?? [])
     setLoading(false)
   }
 
@@ -114,6 +119,21 @@ export default function BirrulwalidainPage() {
     setSchedules(prev => prev.map(x => x.id === s.id ? { ...x, status: next } : x))
   }
 
+  async function handleSaveActivity() {
+    if (!activityForm.schedule_id || !activityForm.note.trim()) return
+    setSavingActivity(true)
+    await supabase.from('activities').insert({
+      schedule_id: activityForm.schedule_id,
+      sub_activity: activityForm.sub_activity,
+      note: activityForm.note.trim(),
+      activity_date: activityForm.activity_date || null,
+    })
+    await fetchSchedules()
+    setShowActivityForm(false)
+    setActivityForm({ schedule_id: '', sub_activity: 'rujukan', note: '', activity_date: '' })
+    setSavingActivity(false)
+  }
+
   const upcoming = schedules.filter(s => s.status === 'upcoming')
   const history = schedules.filter(s => s.status !== 'upcoming').slice().reverse()
   const nextUp = upcoming[0] ?? null
@@ -129,9 +149,22 @@ export default function BirrulwalidainPage() {
           <ChevronLeft size={12} />
           /lab
         </Link>
-        <div className="flex items-baseline gap-2">
-          <h1 className="text-lg font-bold">Birrulwalidain</h1>
-          <span className="text-xs text-slate-400 dark:text-white/30">jadwal kontrol dokter</span>
+        <div className="flex items-center justify-between">
+          <div className="flex items-baseline gap-2">
+            <h1 className="text-lg font-bold">Birrulwalidain</h1>
+            <span className="text-xs text-slate-400 dark:text-white/30">jadwal kontrol dokter</span>
+          </div>
+          {tab === 'checklist' && (
+            <button
+              onClick={() => {
+                setActivityForm({ schedule_id: upcoming[0]?.id ?? '', sub_activity: 'rujukan', note: '', activity_date: '' })
+                setShowActivityForm(true)
+              }}
+              className="w-8 h-8 rounded-full bg-slate-900 dark:bg-white text-white dark:text-black flex items-center justify-center hover:opacity-80 active:scale-90 transition"
+            >
+              <Plus size={15} strokeWidth={2.5} />
+            </button>
+          )}
         </div>
       </div>
 
@@ -141,7 +174,7 @@ export default function BirrulwalidainPage() {
           <div className="flex items-center justify-center h-40 text-sm text-slate-400 dark:text-white/20">Memuat…</div>
         ) : (
           <>
-            {tab === 'checklist' && <ChecklistTab schedules={upcoming} onToggle={toggleDone} onEdit={openEdit} />}
+            {tab === 'checklist' && <ChecklistTab schedules={upcoming} activities={activities} onToggle={toggleDone} onEdit={openEdit} />}
             {tab === 'next' && <NextTab next={nextUp} upcoming={upcoming} onEdit={openEdit} />}
             {tab === 'history' && <HistoryTab schedules={history} onToggle={toggleDone} />}
           </>
@@ -175,6 +208,78 @@ export default function BirrulwalidainPage() {
           </button>
         ))}
       </div>
+
+      {/* Activity Modal */}
+      {showActivityForm && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 backdrop-blur-sm">
+          <div className="w-full bg-white dark:bg-zinc-900 rounded-t-2xl shadow-xl p-5 pb-8">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="font-semibold">Tambah Aktivitas</h2>
+              <button onClick={() => setShowActivityForm(false)} className="p-1.5 text-slate-400 dark:text-white/30"><X size={16} /></button>
+            </div>
+            <div className="space-y-3">
+              <Field label="Jadwal">
+                <select
+                  value={activityForm.schedule_id}
+                  onChange={e => setActivityForm(f => ({ ...f, schedule_id: e.target.value }))}
+                  className={iCls + ' bg-white dark:bg-zinc-900'}
+                >
+                  <option value="">Pilih jadwal…</option>
+                  {upcoming.map(s => (
+                    <option key={s.id} value={s.id}>{s.patient_name} · {s.doctor_name}</option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Sub-activity">
+                <div className="grid grid-cols-4 gap-1.5">
+                  {(['rujukan', 'jadwal', 'antrian', 'prosedur'] as const).map(sa => (
+                    <button
+                      key={sa}
+                      onClick={() => setActivityForm(f => ({ ...f, sub_activity: sa }))}
+                      className={cn(
+                        'py-2 rounded-lg text-xs font-medium capitalize transition',
+                        activityForm.sub_activity === sa
+                          ? 'bg-slate-900 dark:bg-white text-white dark:text-black'
+                          : 'bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-white/40'
+                      )}
+                    >
+                      {sa}
+                    </button>
+                  ))}
+                </div>
+              </Field>
+              <Field label="Catatan *">
+                <textarea
+                  value={activityForm.note}
+                  onChange={e => setActivityForm(f => ({ ...f, note: e.target.value }))}
+                  placeholder="Deskripsi aktivitas…"
+                  rows={3}
+                  className={iCls + ' resize-none'}
+                  autoFocus
+                />
+              </Field>
+              <Field label="Tanggal">
+                <input
+                  type="date"
+                  value={activityForm.activity_date}
+                  onChange={e => setActivityForm(f => ({ ...f, activity_date: e.target.value }))}
+                  className={iCls}
+                />
+              </Field>
+            </div>
+            <div className="flex gap-2 mt-5">
+              <button onClick={() => setShowActivityForm(false)} className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 text-sm text-slate-500 dark:text-white/40">Batal</button>
+              <button
+                onClick={handleSaveActivity}
+                disabled={savingActivity || !activityForm.schedule_id || !activityForm.note.trim()}
+                className="flex-1 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-black text-sm font-medium disabled:opacity-40"
+              >
+                {savingActivity ? 'Menyimpan…' : 'Simpan'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Edit Modal */}
       {showForm && (
@@ -386,8 +491,9 @@ function SubActivities({ s }: { s: Schedule }) {
 
 // ─── Tabs ─────────────────────────────────────────────────────────────────────
 
-function ChecklistTab({ schedules, onToggle, onEdit }: {
+function ChecklistTab({ schedules, activities, onToggle, onEdit }: {
   schedules: Schedule[]
+  activities: Activity[]
   onToggle: (s: Schedule) => void
   onEdit: (s: Schedule) => void
 }) {
@@ -409,7 +515,7 @@ function ChecklistTab({ schedules, onToggle, onEdit }: {
         <section>
           <p className="text-[10px] font-semibold uppercase tracking-widest text-red-400 mb-2">Terlewat</p>
           <div className="space-y-3">
-            {overdue.map(s => <ScheduleCard key={s.id} s={s} onToggle={onToggle} onEdit={onEdit} />)}
+            {overdue.map(s => <ScheduleCard key={s.id} s={s} activities={activities.filter(a => a.schedule_id === s.id)} onToggle={onToggle} onEdit={onEdit} />)}
           </div>
         </section>
       )}
@@ -417,7 +523,7 @@ function ChecklistTab({ schedules, onToggle, onEdit }: {
         <section>
           <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-400 dark:text-white/30 mb-2">Akan Datang</p>
           <div className="space-y-3">
-            {upcoming.map(s => <ScheduleCard key={s.id} s={s} onToggle={onToggle} onEdit={onEdit} />)}
+            {upcoming.map(s => <ScheduleCard key={s.id} s={s} activities={activities.filter(a => a.schedule_id === s.id)} onToggle={onToggle} onEdit={onEdit} />)}
           </div>
         </section>
       )}
@@ -425,8 +531,19 @@ function ChecklistTab({ schedules, onToggle, onEdit }: {
   )
 }
 
-function ScheduleCard({ s, onToggle, onEdit }: {
+const SA_LABEL: Record<Activity['sub_activity'], string> = {
+  rujukan: 'Rujukan', jadwal: 'Jadwal', antrian: 'Antrian', prosedur: 'Prosedur',
+}
+const SA_COLOR: Record<Activity['sub_activity'], string> = {
+  rujukan:  'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400',
+  jadwal:   'bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-400',
+  antrian:  'bg-violet-100 text-violet-700 dark:bg-violet-950/40 dark:text-violet-400',
+  prosedur: 'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400',
+}
+
+function ScheduleCard({ s, activities, onToggle, onEdit }: {
   s: Schedule
+  activities: Activity[]
   onToggle: (s: Schedule) => void
   onEdit: (s: Schedule) => void
 }) {
@@ -472,6 +589,25 @@ function ScheduleCard({ s, onToggle, onEdit }: {
 
       {/* Sub-activities */}
       <SubActivities s={s} />
+
+      {/* Activities log */}
+      {activities.length > 0 && (
+        <div className="mt-3 space-y-1.5 border-t border-slate-100 dark:border-white/5 pt-3">
+          {activities.map(a => (
+            <div key={a.id} className="flex items-start gap-2">
+              <span className={cn('mt-0.5 text-[9px] font-semibold px-1.5 py-0.5 rounded flex-shrink-0', SA_COLOR[a.sub_activity])}>
+                {SA_LABEL[a.sub_activity]}
+              </span>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs text-slate-600 dark:text-white/60 leading-snug">{a.note}</p>
+                {a.activity_date && (
+                  <p className="text-[10px] text-slate-400 dark:text-white/25 mt-0.5">{fmtDate(a.activity_date)}</p>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

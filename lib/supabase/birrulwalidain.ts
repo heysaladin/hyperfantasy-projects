@@ -25,6 +25,15 @@ export type Schedule = {
 
 export type ScheduleInput = Omit<Schedule, 'id' | 'created_at' | 'updated_at'>
 
+export type Activity = {
+  id: string
+  schedule_id: string
+  sub_activity: 'rujukan' | 'jadwal' | 'antrian' | 'prosedur'
+  note: string
+  activity_date: string | null
+  created_at: string
+}
+
 export function createBirrulwalidainClient() {
   return createBrowserClient(
     process.env.NEXT_PUBLIC_BIRRULWALIDAIN_URL!,
