@@ -132,6 +132,8 @@ export function Navbar() {
     href.startsWith('/#') ? false :
     pathname.startsWith(href)
 
+  if (pathname.startsWith('/lab/birrulwalidain')) return null
+
   const isTransparent = pathname === '/' && !scrolled && !menuOpen
   const isProjects = pathname.startsWith('/projects')
 

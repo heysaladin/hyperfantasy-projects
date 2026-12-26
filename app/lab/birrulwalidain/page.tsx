@@ -124,7 +124,7 @@ export default function BirrulwalidainPage() {
     <div className="flex flex-col bg-white dark:bg-black text-slate-900 dark:text-white" style={{ minHeight: '100dvh' }}>
 
       {/* Header */}
-      <div className="pt-16 px-4 pb-4 border-b border-slate-100 dark:border-white/10 flex-shrink-0">
+      <div className="pt-10 px-4 pb-4 border-b border-slate-100 dark:border-white/10 flex-shrink-0">
         <Link href="/lab" className="inline-flex items-center gap-1 text-xs text-slate-400 dark:text-white/30 hover:text-slate-600 dark:hover:text-white/60 transition mb-2">
           <ChevronLeft size={12} />
           /lab
