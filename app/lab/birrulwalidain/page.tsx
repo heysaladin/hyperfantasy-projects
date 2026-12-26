@@ -169,7 +169,14 @@ export default function BirrulwalidainPage() {
       </div>
 
       {/* Bottom Nav */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white/90 dark:bg-black/90 backdrop-blur-md border-t border-slate-100 dark:border-white/10 flex pb-safe">
+      <div className="fixed bottom-0 left-0 right-0 bg-white/90 dark:bg-black/90 backdrop-blur-md border-t border-slate-100 dark:border-white/10 pb-safe">
+        <button
+          onClick={() => { setActivityForm({ schedule_id: upcoming[0]?.id ?? '', sub_activity: 'rujukan', note: '', activity_date: '' }); setShowActivityForm(true) }}
+          className="absolute -top-5 right-4 w-10 h-10 rounded-full bg-slate-900 dark:bg-white text-white dark:text-black shadow-md flex items-center justify-center active:scale-90 transition"
+        >
+          <Plus size={16} strokeWidth={2.5} />
+        </button>
+        <div className="flex">
         {([
           { key: 'checklist', label: 'Checklist', Icon: ListChecks, badge: overdueCount },
           { key: 'next', label: "What's Next?", Icon: Sparkles, badge: 0 },
@@ -194,15 +201,8 @@ export default function BirrulwalidainPage() {
             <span className="text-[10px] font-medium leading-none">{label}</span>
           </button>
         ))}
+        </div>
       </div>
-
-      {/* FAB */}
-      <button
-        onClick={() => { setActivityForm({ schedule_id: upcoming[0]?.id ?? '', sub_activity: 'rujukan', note: '', activity_date: '' }); setShowActivityForm(true) }}
-        className="fixed bottom-20 right-4 z-40 w-10 h-10 rounded-full bg-slate-900 dark:bg-white text-white dark:text-black shadow-lg flex items-center justify-center active:scale-90 transition"
-      >
-        <Plus size={16} strokeWidth={2.5} />
-      </button>
 
       {/* Activity Modal */}
       {showActivityForm && (
