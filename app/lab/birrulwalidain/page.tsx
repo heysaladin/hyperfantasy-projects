@@ -171,7 +171,7 @@ export default function BirrulwalidainPage() {
           <>
             {tab === 'checklist' && <ChecklistTab schedules={upcoming} activities={activities} onToggle={toggleDone} onEdit={openEdit} />}
             {tab === 'next' && <NextTab next={nextUp} upcoming={upcoming} onEdit={openEdit} />}
-            {tab === 'history' && <HistoryTab schedules={history} onToggle={toggleDone} />}
+            {tab === 'history' && <HistoryTab schedules={history} activities={activities} onToggle={toggleDone} />}
           </>
         )}
       </div>
@@ -510,7 +510,7 @@ function ChecklistTab({ schedules, activities, onToggle, onEdit }: {
         <section>
           <p className="text-[10px] font-semibold uppercase tracking-widest text-red-400 mb-2">Terlewat</p>
           <div className="space-y-3">
-            {overdue.map(s => <ScheduleCard key={s.id} s={s} activities={activities.filter(a => a.schedule_id === s.id)} onToggle={onToggle} onEdit={onEdit} />)}
+            {overdue.map(s => <ScheduleCard key={s.id} s={s} onToggle={onToggle} onEdit={onEdit} />)}
           </div>
         </section>
       )}
@@ -518,7 +518,7 @@ function ChecklistTab({ schedules, activities, onToggle, onEdit }: {
         <section>
           <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-400 dark:text-white/30 mb-2">Akan Datang</p>
           <div className="space-y-3">
-            {upcoming.map(s => <ScheduleCard key={s.id} s={s} activities={activities.filter(a => a.schedule_id === s.id)} onToggle={onToggle} onEdit={onEdit} />)}
+            {upcoming.map(s => <ScheduleCard key={s.id} s={s} onToggle={onToggle} onEdit={onEdit} />)}
           </div>
         </section>
       )}
@@ -536,9 +536,8 @@ const SA_COLOR: Record<Activity['sub_activity'], string> = {
   prosedur: 'bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400',
 }
 
-function ScheduleCard({ s, activities, onToggle, onEdit }: {
+function ScheduleCard({ s, onToggle, onEdit }: {
   s: Schedule
-  activities: Activity[]
   onToggle: (s: Schedule) => void
   onEdit: (s: Schedule) => void
 }) {
@@ -584,25 +583,6 @@ function ScheduleCard({ s, activities, onToggle, onEdit }: {
 
       {/* Sub-activities */}
       <SubActivities s={s} />
-
-      {/* Activities log */}
-      {activities.length > 0 && (
-        <div className="mt-3 space-y-1.5 border-t border-slate-100 dark:border-white/5 pt-3">
-          {activities.map(a => (
-            <div key={a.id} className="flex items-start gap-2">
-              <span className={cn('mt-0.5 text-[9px] font-semibold px-1.5 py-0.5 rounded flex-shrink-0', SA_COLOR[a.sub_activity])}>
-                {SA_LABEL[a.sub_activity]}
-              </span>
-              <div className="flex-1 min-w-0">
-                <p className="text-xs text-slate-600 dark:text-white/60 leading-snug">{a.note}</p>
-                {a.activity_date && (
-                  <p className="text-[10px] text-slate-400 dark:text-white/25 mt-0.5">{fmtDate(a.activity_date)}</p>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
     </div>
   )
 }
@@ -705,11 +685,12 @@ function NextTab({ next, upcoming, onEdit }: {
   )
 }
 
-function HistoryTab({ schedules, onToggle }: {
+function HistoryTab({ schedules, activities, onToggle }: {
   schedules: Schedule[]
+  activities: Activity[]
   onToggle: (s: Schedule) => void
 }) {
-  if (schedules.length === 0) {
+  if (schedules.length === 0 && activities.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center h-48 gap-2">
         <Clock size={32} className="text-slate-200 dark:text-white/10" strokeWidth={1.5} />
@@ -719,7 +700,7 @@ function HistoryTab({ schedules, onToggle }: {
   }
 
   return (
-    <div className="px-4 pt-4 space-y-2">
+    <div className="px-4 pt-4 space-y-5">
       {schedules.map(s => {
         const isDone = s.status === 'done'
         return (
@@ -750,6 +731,28 @@ function HistoryTab({ schedules, onToggle }: {
           </div>
         )
       })}
+
+      {/* Activities log */}
+      {activities.length > 0 && (
+        <section>
+          <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-400 dark:text-white/30 mb-2">Aktivitas</p>
+          <div className="space-y-2">
+            {activities.map(a => (
+              <div key={a.id} className="flex items-start gap-2 p-3 rounded-xl border border-slate-100 dark:border-white/10">
+                <span className={cn('mt-0.5 text-[9px] font-semibold px-1.5 py-0.5 rounded flex-shrink-0', SA_COLOR[a.sub_activity])}>
+                  {SA_LABEL[a.sub_activity]}
+                </span>
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs text-slate-600 dark:text-white/60 leading-snug">{a.note}</p>
+                  {a.activity_date && (
+                    <p className="text-[10px] text-slate-400 dark:text-white/25 mt-0.5">{fmtDate(a.activity_date)}</p>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   )
 }
