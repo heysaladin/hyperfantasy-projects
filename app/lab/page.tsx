@@ -67,6 +67,12 @@ const ENTRIES = [
     description: 'Newsletter creator tool',
     href: 'https://heysaladinme.web.app/ikhbar',
   },
+  {
+    type: 'internal' as const,
+    label: 'Birrulwalidain',
+    description: 'Jadwal kontrol dokter orang tua',
+    href: '/lab/birrulwalidain',
+  },
 ]
 
 function CardIcon({ type }: { type: 'internal' | 'external' | 'file' }) {
