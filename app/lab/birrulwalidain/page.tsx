@@ -10,8 +10,6 @@ import Link from 'next/link'
 import { createBirrulwalidainClient, type Schedule, type ScheduleInput, type Activity } from '@/lib/supabase/birrulwalidain'
 import { cn } from '@/lib/utils'
 
-const supabase = createBirrulwalidainClient()
-
 const EMPTY_FORM: ScheduleInput = {
   patient_name: '',
   doctor_name: '',
@@ -43,6 +41,7 @@ function fmtDate(dateStr: string | null, fmt = 'd MMM yyyy') {
 }
 
 export default function BirrulwalidainPage() {
+  const supabase = createBirrulwalidainClient()
   const [schedules, setSchedules] = useState<Schedule[]>([])
   const [activities, setActivities] = useState<Activity[]>([])
   const [loading, setLoading] = useState(true)
